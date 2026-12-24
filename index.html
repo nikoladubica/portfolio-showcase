@@ -5,7 +5,7 @@
 
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#271f18" />
+    <meta name="theme-color" content="#52636f" />
     <title>Nikola Čučuković (Nikola Cucukovic) - Front-End Developer</title>
     <meta
       name="description"
@@ -39,6 +39,21 @@
           "https://www.linkedin.com/in/nikola-čučuković/"
         ]
       }
+    </script>
+    <script>
+      // Choose the edition before first paint: the 3D book where WebGL is hardware
+      // backed and motion is welcome, otherwise the plain illustrated page.
+      (function () {
+        var root = document.documentElement
+        var saved = null
+        try { saved = localStorage.getItem("edition") } catch (e) {}
+        var gl = window.WebGL2RenderingContext && document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true })
+        if (!gl) { root.dataset.webgl = "none"; return }
+        var lose = gl.getExtension("WEBGL_lose_context")
+        if (lose) lose.loseContext()
+        var still = matchMedia("(prefers-reduced-motion: reduce)").matches
+        if (saved === "book" || (saved !== "plain" && !still)) root.dataset.edition = "book"
+      })()
     </script>
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
