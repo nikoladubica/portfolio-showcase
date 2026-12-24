@@ -1,6 +1,6 @@
 # portfolio-showcase
 
-Personal portfolio site for **Nikola Čučuković**, a Front-End Developer: an old pop-up storybook lying in a foggy autumn wood. Its five spreads unfold into places that can be explored in 3D. Frontend only - no backend, no router.
+Personal portfolio site for **Nikola Čučuković**, a Front-End Developer: an old pop-up storybook, bound in green leather, lying on the counter of an old shop. Its five spreads unfold into places that can be explored in 3D. Frontend only - no backend, no router.
 
 ## Stack
 
@@ -67,7 +67,7 @@ src/
     book.js           Cover, page blocks and page turning
     stage.js          Pop-up folding and moving parts
     kit.js            Paper geometry helpers
-    shaders.js        Engraved paper, water and fog
+    shaders.js        Engraved paper, water, fog, leather and polished wood
     places/           One file per spread
 public/img/plates/    Stills of the five places for the plain edition
 ```
