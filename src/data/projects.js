@@ -95,7 +95,7 @@ export const stats = [
     { val: '10+', lab: 'Projects Delivered' },
     { val: String(openSourceProjects.length), lab: 'Open-Source Repos' },
     { val: '6', lab: 'Production Sites Live' },    // ☞ placeholder
-    { val: '12', lab: 'Happy Clients' },          // ☞ placeholder
+    { val: '12', lab: 'Happy Companies' },
 ]
 
 export const skills = [
