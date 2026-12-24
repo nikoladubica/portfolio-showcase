@@ -59,6 +59,7 @@ src/
   use-ledger.js       GitHub contributions
   index.css           Tailwind import, design tokens, component styles
   data/projects.js    Projects, skills, repositories and figures
+  data/drafts.js      Unconfirmed text; never imported, so it stays out of the build
   data/places.js      The map: which place, house, room or ship shows what
   components/         HTML sections; stage.jsx hosts the 3D world
   world/              The 3D world, plain three.js, no React
