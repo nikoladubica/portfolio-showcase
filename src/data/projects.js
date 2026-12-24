@@ -104,7 +104,7 @@ export const skills = [
         num: 'I.',
         title: 'Front-End Craft',
         clead: 'Fast, accessible, maintainable.',
-        img: '/img/skills/frontend-old.webp',
+        img: '/img/skills/press-check.webp',
         items: ['React', 'Next.js', 'TypeScript', 'Tailwind CSS', 'Laravel', 'Alpine.js'],
         plate: 'I · Front-End'
     },
