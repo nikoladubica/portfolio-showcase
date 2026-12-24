@@ -22,7 +22,7 @@ const readFound = () => {
 const clearing = () => {
     const w = window.innerWidth
     const h = window.innerHeight
-    const top = Math.round(document.querySelector(".ribbon:last-child")?.getBoundingClientRect().bottom || 0)
+    const top = Math.round(document.querySelector(".masthead")?.getBoundingClientRect().bottom || 0)
     const paper = [...document.querySelectorAll("[data-leaf]:not([hidden])")]
         .filter((leaf) => leaf.dataset.folded !== "true")
         .map((leaf) => leaf.querySelector(".leaf__paper"))[0]
@@ -258,7 +258,7 @@ const Stage = ({ route, folded, weeks, onReady, onFail }) => {
             {cover ? (
                 <div className="cover">
                     <h2 className="sr-only" data-heading tabIndex={-1}>The closed book</h2>
-                    <a className="btn btn--gilt btn--large" href="#top">Open the book</a>
+                    <a className="btn btn--solid btn--large" href="#top">Open the book</a>
                     <p className="flex flex-wrap justify-center gap-x-5 gap-y-1">
                         <a className="text-link" href="#works">Straight to the projects</a>
                         <a className="text-link" href="#contact">Send a message</a>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import HCaptcha from "@hcaptcha/react-hcaptcha"
 import { bridge } from "../edition"
+import Icon from "./icon"
 import SectionHead from "./section-head"
 
 const Contact = () => {
@@ -67,8 +68,8 @@ const Contact = () => {
 
     return (
         <>
-            <SectionHead heading="Send Word" description="For commissions, collaborations, or a considered conversation." />
-            <form ref={formRef} onSubmit={submitHandler} className="letter">
+            <SectionHead heading="Contact" description="For commissions, collaborations, or a considered conversation." />
+            <form ref={formRef} onSubmit={submitHandler} className="order sheet">
                 <div className="field">
                     <label htmlFor="c-name">Your name</label>
                     <input id="c-name" name="name" type="text" placeholder="Ada Lovelace" autoComplete="name" required />
@@ -77,12 +78,12 @@ const Contact = () => {
                     <label htmlFor="c-email">Your email</label>
                     <input id="c-email" name="email" type="email" placeholder="ada@analytical.engine" autoComplete="email" required />
                 </div>
-                <div className="field">
+                <div className="field field--wide">
                     <label htmlFor="c-msg">Message</label>
                     <textarea id="c-msg" name="message" rows="4" placeholder="A few lines on what you have in mind…" required></textarea>
                 </div>
                 <input type="checkbox" name="botcheck" className="hidden" style={{ display: "none" }} tabIndex="-1" autoComplete="off" />
-                <div className="min-h-[78px]">
+                <div className="order__check">
                     {near && <HCaptcha
                         ref={captchaRef}
                         sitekey="50b2fe65-b00b-4b9e-ad62-3ba471098be2"
@@ -93,11 +94,11 @@ const Contact = () => {
                         onError={() => setCaptchaToken(null)}
                     />}
                 </div>
-                <div className="flex flex-wrap items-center gap-4">
-                    <button className="btn btn--solid" type="submit" disabled={sending}>{sending ? "Sending…" : "Seal and send"}</button>
-                    <p role="status" className="italic">
-                        {sent && <span className="text-status-positive">Your message has been entered into the post.</span>}
-                        {error && <span className="text-oxblood-600">{error}</span>}
+                <div className="order__send">
+                    <button className="btn btn--solid" type="submit" disabled={sending}>{sending ? "Sending…" : <>Send message <Icon name="right" /></>}</button>
+                    <p role="status">
+                        {sent && <span className="text-status-positive">Thank you. Your message has been sent.</span>}
+                        {error && <span className="text-status-error">{error}</span>}
                     </p>
                 </div>
             </form>

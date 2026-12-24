@@ -1,7 +1,8 @@
 import { places } from "../data/places"
+import Icon from "./icon"
 
-// One place's text. In the 3D book it is a loose leaf beside the scene; in the plain
-// edition it is a page under its illustration.
+// One place's text. Beside the 3D book it is a panel in the shop's paint; in the plain
+// edition it is one section of the page.
 const Leaf = ({ index, book, folded, onFold, route, children }) => {
     const place = places[index]
     const previous = places[index - 1]
@@ -9,7 +10,6 @@ const Leaf = ({ index, book, folded, onFold, route, children }) => {
     const here = route.index === index
     return (
         <section id={place.hash} data-leaf className="leaf" data-folded={folded} hidden={book && !here}>
-            <img className="leaf__plate" src={place.plate} alt={place.alt} width="1600" height="900" loading={index ? "lazy" : "eager"} decoding="async" />
             <button
                 type="button"
                 className="leaf__fold"
@@ -20,14 +20,17 @@ const Leaf = ({ index, book, folded, onFold, route, children }) => {
                 {folded ? "Read this page" : "Fold away"}
             </button>
             <div className="leaf__paper" id={`${place.hash}-text`} inert={book && folded}>
+                <div className="cornice-line" aria-hidden="true"></div>
                 <div className="leaf__scroll" data-scroll>
                     {children}
                 </div>
-                <nav className="leaf__folio" aria-label="Turn the page">
-                    {previous ? <a href={`#${previous.hash}`} rel="prev"><span aria-hidden="true">←</span> {previous.nav}</a> : <a href="#">Close the book</a>}
-                    <span aria-hidden="true" className="font-blackletter text-lg text-oxblood-600">{place.numeral}</span>
-                    {next ? <a href={`#${next.hash}`} rel="next">{next.nav} <span aria-hidden="true">→</span></a> : <a href="#">Close the book</a>}
-                </nav>
+                {book && (
+                    <nav className="leaf__folio" aria-label="Turn the page">
+                        {previous ? <a href={`#${previous.hash}`} rel="prev"><Icon name="left" /> {previous.nav}</a> : <a href="#">Close the book</a>}
+                        <span aria-hidden="true">{place.numeral}</span>
+                        {next ? <a href={`#${next.hash}`} rel="next">{next.nav} <Icon name="right" /></a> : <a href="#">Close the book</a>}
+                    </nav>
+                )}
             </div>
         </section>
     )

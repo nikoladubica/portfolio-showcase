@@ -102,7 +102,7 @@ export const skills = [
     {
         glyph: '❦',
         num: 'I.',
-        title: 'Front‑End Craft',
+        title: 'Front-End Craft',
         clead: 'Fast, accessible, maintainable.',
         img: '/img/skills/frontend-old.webp',
         items: ['React', 'Next.js', 'TypeScript', 'Tailwind CSS', 'Laravel', 'Alpine.js'],
