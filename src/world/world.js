@@ -29,7 +29,7 @@ export const createWorld = async ({ canvas, ids, small = false, calm = false, on
 
     const scene = new Scene()
     const air = createAir()
-    const book = createBook(air)
+    const book = createBook(air, small)
     scene.add(book.root)
     await breath()
     onProgress(0.5)

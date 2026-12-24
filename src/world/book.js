@@ -1,13 +1,18 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh } from "three"
 import { KIND, Paper } from "./kit"
 import { paperMaterial } from "./materials"
-import { PIGMENT } from "./palette"
-import { coverTexture, HALF_D, HALF_W } from "./textures"
+import { boardGeometry, claspGeometry, cornerGeometry, createLeather, createSpine, SPINE_BANDS } from "./leather"
+import { coverTexture, HALF_D, HALF_W, spineTexture } from "./textures"
 
 const THICK = 1.5
 const GAP = 0.08
 const COLS = 26
 const ROWS = 2
+// the boards stand a little proud of the pages all round
+const BOARD_W = HALF_W + 0.36
+const BOARD_D = HALF_D * 2 + 0.6
+const BOARD = 0.24
+const OUTER = -THICK - BOARD
 
 // A sheet lying in x,z with u running left to right and v front to back.
 const sheet = (x0, x1, u0, u1, y, cols = 1) => {
@@ -39,37 +44,22 @@ const sheet = (x0, x1, u0, u1, y, cols = 1) => {
     return g
 }
 
-// Half of the book: a block of pages in its leather board. side = -1 left, 1 right.
-const half = (side, outside) => {
+// Half of the pages, one side of the gutter. side = -1 left, 1 right.
+const half = (side) => {
     const p = new Paper(side + 5)
     const mid = side * (HALF_W / 2 + GAP / 2)
     const w = HALF_W - GAP
-    // the page block, built in gatherings so the fore-edge reads as many sheets
+    // built in gatherings so the fore-edge reads as many sheets
     for (let i = 0; i < 9; i++) {
         const step = (i % 2) * 0.03
         p.box(mid - (side * step) / 2, -THICK + (i * THICK) / 9, 0, w - step, THICK / 9 - 0.006, HALF_D * 2 - step * 2, i % 3 ? "#e6d5ae" : "#d4bf90", KIND.metal)
     }
-    p.box(side * (HALF_W / 2 + 0.2), -THICK - 0.2, 0, HALF_W + 0.36, 0.2, HALF_D * 2 + 0.6, "#55201a", KIND.metal)
-    // half the spine, hidden in the gutter while the book lies open
-    p.box(side * 0.03, -THICK - 0.2, 0, 0.06, THICK + 0.2, HALF_D * 2 + 0.6, "#4a1a14", KIND.metal)
-    for (const z of [-4.6, -1.6, 1.6, 4.6]) p.box(side * 0.02, -THICK - 0.2, z, 0.09, THICK + 0.2, 0.34, PIGMENT.brassDark, KIND.metal)
-    if (outside) {
-        // brass corners and bosses on the outer board
-        for (const sx of [0.42, HALF_W - 0.02]) {
-            for (const sz of [-1, 1]) {
-                p.at(side * sx, -THICK - 0.2, sz * (HALF_D - 0.1), 0, () => {
-                    const inX = side * (sx < 1 ? 1 : -1)
-                    p.at(0, 0, 0, [Math.PI / 2, 0, 0], () =>
-                        p.cut([[-inX * 0.38, -sz * -0.38], [inX * 1.15, sz * 0.38], [inX * 0.62, sz * -0.12], [inX * 0.28, -sz * 0.35], [-inX * 0.38, -sz * 1.1]], 0.05, PIGMENT.brass, KIND.metal, PIGMENT.brassDark))
-                    p.at(inX * 0.05, 0, 0, [Math.PI, 0, 0], () => p.cone(0, 0, 0, 0.2, 0.16, "#e0bd6a", KIND.metal, 10))
-                })
-            }
-        }
-    }
+    // the lining behind the gutter
+    p.box(side * 0.03, -THICK - 0.2, 0, 0.06, THICK + 0.2, HALF_D * 2 + 0.3, "#4a1a14", KIND.metal)
     return p
 }
 
-export const createBook = (air) => {
+export const createBook = (air, small = false) => {
     const root = new Group()
     const materials = []
     const printed = (map) => {
@@ -80,24 +70,26 @@ export const createBook = (air) => {
     const plain = printed(null)
 
     const right = new Group()
-    right.add(new Mesh(half(1, false).build(), plain))
+    right.add(new Mesh(half(1).build(), plain))
     const left = new Group()
-    left.add(new Mesh(half(-1, true).build(), plain))
+    left.add(new Mesh(half(-1).build(), plain))
     root.add(right, left)
 
+    // the binding: two leather boards, the spine between them, brass on the front
+    const leather = createLeather(air, small)
+    const coverMap = coverTexture(small)
+    const spineMap = spineTexture(SPINE_BANDS, BOARD_D - 0.1)
+    const brass = leather.brass()
+    right.add(new Mesh(boardGeometry(1, BOARD_W, BOARD_D, OUTER, BOARD), leather.hide()))
+    left.add(new Mesh(boardGeometry(-1, BOARD_W, BOARD_D, OUTER, BOARD), leather.hide(coverMap, BOARD_W, BOARD_D)))
+    left.add(new Mesh(cornerGeometry(-1, BOARD_W, BOARD_D, OUTER), brass))
     // clasps reach round the fore-edge while the book is shut
-    const clasps = new Paper(8)
-    for (const z of [-3.4, 3.4]) {
-        clasps.box(-HALF_W - 0.42, -THICK - 0.26, z, 0.09, THICK + 0.62, 0.8, PIGMENT.brass, KIND.metal)
-        clasps.box(-HALF_W + 0.25, -THICK - 0.26, z, 1.4, 0.07, 0.8, PIGMENT.brass, KIND.metal)
-        clasps.box(-HALF_W - 0.5, 0.05, z, 0.1, 0.34, 0.5, "#e8c879", KIND.metal)
-    }
-    const claspMesh = new Mesh(clasps.build(), plain)
+    const claspMesh = new Mesh(claspGeometry(-1, BOARD_W, OUTER), brass)
     left.add(claspMesh)
-
-    const coverMap = coverTexture()
-    const board = new Mesh(sheet(-HALF_W - 0.36, 0, 1, 0, -THICK - 0.215), printed(coverMap))
-    left.add(board)
+    const spine = createSpine(-OUTER, BOARD_D - 0.1)
+    const spineMesh = new Mesh(spine.geometry, leather.hide(spineMap, -OUTER * 2.4, BOARD_D - 0.1))
+    spineMesh.frustumCulled = false
+    root.add(spineMesh)
 
     const pageL = new Mesh(sheet(-HALF_W, 0, 0, 0.5, 0.012), printed(null))
     const pageR = new Mesh(sheet(0, HALF_W, 0.5, 1, 0.012), printed(null))
@@ -159,6 +151,8 @@ export const createBook = (air) => {
             left.rotation.z = -Math.PI * (1 - t)
             pageL.visible = t > 0.001
             claspMesh.visible = t < 0.02
+            spineMesh.visible = t < 0.999
+            if (spineMesh.visible) spine.bend(t)
         },
         show(map) {
             maps[0] = maps[1] = map
@@ -193,6 +187,8 @@ export const createBook = (air) => {
         },
         dispose() {
             coverMap.dispose()
+            spineMap.dispose()
+            leather.dispose()
             materials.forEach((m) => m.dispose())
             root.traverse((o) => o.geometry?.dispose())
         },

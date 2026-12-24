@@ -184,128 +184,210 @@ export const spreadTexture = ({ title, motto, folio, paint }, width = 2048) => {
     return finish(el)
 }
 
-export const coverTexture = () => {
+// Tooling for the leather, not a picture of it: red is gold leaf, green is pressed blind,
+// blue is wear (dark grime, mid untouched, bright rubbed). The shader makes the hide.
+const tooling = (w, h, scale, { gilt, blind, wear }) => {
+    const layer = (ground, paint, only) => {
+        const el = canvas(w * scale, h * scale)
+        const ctx = el.getContext("2d")
+        ctx.fillStyle = ground
+        ctx.fillRect(0, 0, el.width, el.height)
+        ctx.save()
+        ctx.scale(scale, scale)
+        ctx.strokeStyle = ctx.fillStyle = "#fff"
+        paint?.(ctx)
+        ctx.restore()
+        ctx.globalCompositeOperation = "multiply"
+        ctx.fillStyle = only
+        ctx.fillRect(0, 0, el.width, el.height)
+        return el
+    }
+    const el = layer("#000", gilt, "#f00")
+    const ctx = el.getContext("2d")
+    ctx.globalCompositeOperation = "lighter"
+    ctx.drawImage(layer("#000", blind, "#0f0"), 0, 0)
+    ctx.drawImage(layer("#808080", wear, "#00f"), 0, 0)
+    return finish(el)
+}
+
+const lozenge = (ctx, x, y, s) => {
+    ctx.beginPath()
+    ctx.moveTo(x, y - s)
+    ctx.lineTo(x + s, y)
+    ctx.lineTo(x, y + s)
+    ctx.lineTo(x - s, y)
+    ctx.closePath()
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(x, y, s * 0.25, 0, 7)
+    ctx.fill()
+}
+
+// The front board, 1024 by 1331, spine at the left.
+export const coverTexture = (small) => {
     const w = 1024
     const h = 1331
-    const el = canvas(w, h)
-    const ctx = el.getContext("2d")
-    const random = seeded(12)
-    const base = ctx.createRadialGradient(w / 2, h * 0.45, 60, w / 2, h / 2, h * 0.75)
-    base.addColorStop(0, "#7a3024")
-    base.addColorStop(1, "#451711")
-    ctx.fillStyle = base
-    ctx.fillRect(0, 0, w, h)
-    // leather: pores, creases, rubbed edges
-    for (let i = 0; i < 9000; i++) {
-        ctx.fillStyle = random() < 0.5 ? "rgba(20,4,2,0.12)" : "rgba(230,150,110,0.05)"
+    const cx = w / 2
+    const arch = (ctx) => {
         ctx.beginPath()
-        ctx.arc(random() * w, random() * h, 0.6 + random() * 2.2, 0, 7)
-        ctx.fill()
+        ctx.moveTo(cx - 210, 905)
+        ctx.lineTo(cx - 210, 690)
+        ctx.quadraticCurveTo(cx - 200, 520, cx, 430)
+        ctx.quadraticCurveTo(cx + 200, 520, cx + 210, 690)
+        ctx.lineTo(cx + 210, 905)
+        ctx.closePath()
     }
-    const gilt = ctx.createLinearGradient(0, 0, w, h)
-    gilt.addColorStop(0, "#f3dc9c")
-    gilt.addColorStop(0.35, "#c39a47")
-    gilt.addColorStop(0.55, "#f7e6b4")
-    gilt.addColorStop(1, "#a97f33")
-    ctx.strokeStyle = gilt
-    ctx.fillStyle = gilt
-    const frame = (inset, lw) => {
+    const frame = (ctx, inset, lw) => {
         ctx.lineWidth = lw
         ctx.strokeRect(inset, inset, w - inset * 2, h - inset * 2)
     }
-    frame(46, 7)
-    frame(62, 2)
-    frame(118, 2)
-    frame(128, 4)
-    // rolled border of lozenges between the frames
-    const lozenge = (x, y, s) => {
-        ctx.beginPath()
-        ctx.moveTo(x, y - s)
-        ctx.lineTo(x + s, y)
-        ctx.lineTo(x, y + s)
-        ctx.lineTo(x - s, y)
-        ctx.closePath()
+    const gilt = (ctx) => {
+        frame(ctx, 46, 7)
+        frame(ctx, 62, 2.5)
+        frame(ctx, 118, 2.5)
+        frame(ctx, 128, 4)
+        // rolled border of lozenges between the frames
+        ctx.lineWidth = 2.5
+        for (let x = 90; x <= w - 88; x += (w - 180) / 18) { lozenge(ctx, x, 90, 17); lozenge(ctx, x, h - 90, 17) }
+        for (let y = 90 + 48; y <= h - 110; y += (h - 180) / 24) { lozenge(ctx, 90, y, 17); lozenge(ctx, w - 90, y, 17) }
+        // pointed arch, and through it the towers in the fog
+        ctx.save()
+        arch(ctx)
+        ctx.lineWidth = 7
         ctx.stroke()
+        ctx.clip()
+        const tower = (x, tw, top, cap) => {
+            ctx.beginPath()
+            ctx.moveTo(x - tw / 2, 905)
+            ctx.lineTo(x - tw / 2, top + cap)
+            ctx.lineTo(x, top)
+            ctx.lineTo(x + tw / 2, top + cap)
+            ctx.lineTo(x + tw / 2, 905)
+            ctx.fill()
+        }
+        for (const s of [-1, 1]) {
+            tower(cx + s * 86, 26, 610, 90)
+            tower(cx + s * 190, 44, 700, 60)
+            for (let i = 0; i < 4; i++) tower(cx + s * (108 + i * 19), 9, 748, 34)
+            ctx.fillRect(Math.min(cx + s * 60, cx + s * 210), 790, 150, 60)
+        }
         ctx.beginPath()
-        ctx.arc(x, y, s * 0.25, 0, 7)
+        ctx.moveTo(cx - 60, 850)
+        ctx.lineTo(cx - 60, 690)
+        ctx.quadraticCurveTo(cx - 56, 590, cx - 8, 566)
+        ctx.lineTo(cx, 480)
+        ctx.lineTo(cx + 8, 566)
+        ctx.quadraticCurveTo(cx + 56, 590, cx + 60, 690)
+        ctx.lineTo(cx + 60, 850)
+        ctx.fill()
+        ctx.fillStyle = "#000"
+        for (let i = -2; i <= 2; i++) ctx.fillRect(cx + i * 21 - 3, 706, 6, 50)
+        ctx.lineWidth = 3
+        for (let y = 862; y < 905; y += 12) {
+            ctx.beginPath()
+            for (let x = cx - 210; x <= cx + 210; x += 6) ctx.lineTo(x, y + Math.sin(x * 0.06 + y) * 2.5)
+            ctx.stroke()
+        }
+        ctx.restore()
+        ctx.textAlign = "center"
+        ctx.fillStyle = "#fff"
+        ctx.font = `600 122px ${DISPLAY}`
+        ctx.fillText("Nikola", cx, 268)
+        ctx.fillText("Čučuković", cx, 382)
+        ctx.font = `600 45px ${DISPLAY}`
+        spaced(ctx, "FRONT-END DEVELOPER", cx, 1010, 7)
+        ctx.font = `italic 400 48px ${DISPLAY}`
+        ctx.fillText("Anno MMXXVI", cx, 1130)
+        ctx.beginPath()
+        for (const s of [-1, 1]) {
+            ctx.moveTo(cx + s * 24, 1052)
+            ctx.quadraticCurveTo(cx + s * 90, 1036, cx + s * 170, 1052)
+            ctx.quadraticCurveTo(cx + s * 90, 1068, cx + s * 24, 1052)
+        }
+        ctx.arc(cx, 1052, 8, 0, 7)
         ctx.fill()
     }
-    ctx.lineWidth = 2
-    for (let x = 90; x <= w - 88; x += (w - 180) / 18) { lozenge(x, 90, 17); lozenge(x, h - 90, 17) }
-    for (let y = 90 + 48; y <= h - 110; y += (h - 180) / 24) { lozenge(90, y, 17); lozenge(w - 90, y, 17) }
-
-    // pointed arch, and through it the towers in the fog
-    const cx = w / 2
-    ctx.save()
-    ctx.beginPath()
-    ctx.moveTo(cx - 210, 905)
-    ctx.lineTo(cx - 210, 690)
-    ctx.quadraticCurveTo(cx - 200, 520, cx, 430)
-    ctx.quadraticCurveTo(cx + 200, 520, cx + 210, 690)
-    ctx.lineTo(cx + 210, 905)
-    ctx.closePath()
-    ctx.lineWidth = 7
-    ctx.stroke()
-    ctx.clip()
-    ctx.fillStyle = "rgba(20,6,4,0.35)"
-    ctx.fillRect(cx - 210, 420, 420, 500)
-    ctx.fillStyle = gilt
-    const tower = (x, tw, top, cap) => {
-        ctx.beginPath()
-        ctx.moveTo(x - tw / 2, 905)
-        ctx.lineTo(x - tw / 2, top + cap)
-        ctx.lineTo(x, top)
-        ctx.lineTo(x + tw / 2, top + cap)
-        ctx.lineTo(x + tw / 2, 905)
+    const blind = (ctx) => {
+        // the joint, where the board bends away from the spine
+        for (const [lw, a] of [[30, 0.18], [20, 0.25], [9, 0.3]]) {
+            ctx.globalAlpha = a
+            ctx.fillRect(22 - lw / 2, 0, lw, h)
+        }
+        ctx.globalAlpha = 0.75
+        frame(ctx, 146, 5)
+        frame(ctx, 30, 5)
+        ctx.globalAlpha = 0.6
+        arch(ctx)
         ctx.fill()
     }
-    for (const s of [-1, 1]) {
-        tower(cx + s * 86, 26, 610, 90)
-        tower(cx + s * 190, 44, 700, 60)
-        for (let i = 0; i < 4; i++) tower(cx + s * (108 + i * 19), 9, 748, 34)
-        ctx.fillRect(Math.min(cx + s * 60, cx + s * 210), 790, 150, 60)
+    const wear = (ctx) => {
+        const random = seeded(12)
+        const spot = (x, y, r, light, alpha) => {
+            const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+            g.addColorStop(0, `rgba(${light}, ${alpha})`)
+            g.addColorStop(1, `rgba(${light}, 0)`)
+            ctx.fillStyle = g
+            ctx.fillRect(x - r, y - r, r * 2, r * 2)
+        }
+        const dark = "0, 0, 0"
+        const pale = "255, 255, 255"
+        // grime gathers under the metalwork and along the frames
+        for (const x of [70, w - 70]) for (const y of [70, h - 70]) for (const r of [270, 190]) spot(x, y, r, dark, 0.8)
+        for (const y of [h * 0.25, h * 0.75]) for (const r of [210, 150]) spot(w - 80, y, r, dark, 0.8)
+        for (let i = 0; i < 26; i++) spot(random() * w, random() * h, 60 + random() * 170, dark, 0.12 + random() * 0.18)
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.2)"
+        frame(ctx, 90, 74)
+        // hands and shelves have rubbed the edges and a few places in between
+        for (let i = 0; i < 260; i++) {
+            const along = random()
+            const deep = random() ** 3 * 30
+            const [x, y] = [[along * w, deep], [along * w, h - deep], [w - deep, along * h]][i % 3]
+            spot(x, y, 5 + random() * 22, pale, 0.2 + random() * 0.4)
+        }
+        for (let i = 0; i < 16; i++) spot(170 + random() * 680, 180 + random() * 980, 30 + random() * 80, pale, 0.08 + random() * 0.14)
+        for (let i = 0; i < 46; i++) {
+            const x = random() * w
+            const y = random() * h
+            const a = random() * 7
+            const l = 14 + random() ** 3 * 190
+            ctx.strokeStyle = `rgba(255, 255, 255, ${0.15 + random() * 0.4})`
+            ctx.lineWidth = 0.7 + random() * 1.3
+            ctx.beginPath()
+            ctx.moveTo(x, y)
+            ctx.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + 6, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l)
+            ctx.stroke()
+        }
     }
-    ctx.beginPath()
-    ctx.moveTo(cx - 60, 850)
-    ctx.lineTo(cx - 60, 690)
-    ctx.quadraticCurveTo(cx - 56, 590, cx - 8, 566)
-    ctx.lineTo(cx, 480)
-    ctx.lineTo(cx + 8, 566)
-    ctx.quadraticCurveTo(cx + 56, 590, cx + 60, 690)
-    ctx.lineTo(cx + 60, 850)
-    ctx.fill()
-    ctx.fillStyle = "#4a1812"
-    for (let i = -2; i <= 2; i++) ctx.fillRect(cx + i * 21 - 3, 706, 6, 50)
-    ctx.lineWidth = 3
-    for (let y = 862; y < 905; y += 12) {
-        ctx.beginPath()
-        for (let x = cx - 210; x <= cx + 210; x += 6) ctx.lineTo(x, y + Math.sin(x * 0.06 + y) * 2.5)
-        ctx.stroke()
-    }
-    ctx.restore()
+    return tooling(w, h, small ? 1 : 2, { gilt, blind, wear })
+}
 
-    ctx.textAlign = "center"
-    ctx.fillStyle = gilt
-    ctx.shadowColor = "rgba(20,4,2,0.75)"
-    ctx.shadowOffsetY = 3
-    ctx.shadowBlur = 2
-    ctx.font = `600 122px ${DISPLAY}`
-    ctx.fillText("Nikola", cx, 268)
-    ctx.fillText("Čučuković", cx, 382)
-    ctx.font = `600 45px ${DISPLAY}`
-    spaced(ctx, "FRONT-END DEVELOPER", cx, 1010, 7)
-    ctx.font = `italic 400 48px ${DISPLAY}`
-    ctx.fillText("Anno MMXXVI", cx, 1130)
-    ctx.shadowColor = "transparent"
-    ctx.beginPath()
-    for (const s of [-1, 1]) {
-        ctx.moveTo(cx + s * 24, 1052)
-        ctx.quadraticCurveTo(cx + s * 90, 1036, cx + s * 170, 1052)
-        ctx.quadraticCurveTo(cx + s * 90, 1068, cx + s * 24, 1052)
-    }
-    ctx.arc(cx, 1052, 8, 0, 7)
-    ctx.fill()
-    return finish(el)
+// The spine, 256 across by 1024 along, ruled in gold beside each raised cord.
+export const spineTexture = (cords, length) => {
+    const w = 256
+    const h = 1024
+    const at = (z) => (z / length + 0.5) * h
+    return tooling(w, h, 1, {
+        gilt(ctx) {
+            const edges = [-length / 2 + 0.15, ...cords, length / 2 - 0.15]
+            for (const z of edges) for (const s of [-1, 1]) ctx.fillRect(0, at(z + s * 0.32) - 1.5, w, 3)
+            ctx.lineWidth = 3
+            for (let i = 1; i < edges.length; i++) {
+                const y = at((edges[i] + edges[i - 1]) / 2)
+                ctx.save()
+                ctx.translate(w / 2, y)
+                ctx.scale(1.3, 1)
+                lozenge(ctx, 0, 0, 34)
+                for (const [x, z] of [[0, -46], [0, 46], [-46, 0], [46, 0]]) lozenge(ctx, x, z, 9)
+                ctx.restore()
+            }
+        },
+        wear(ctx) {
+            for (const z of cords) {
+                ctx.fillStyle = "rgba(0, 0, 0, 0.4)"
+                for (const s of [-1, 1]) ctx.fillRect(0, at(z + s * 0.24) - 6, w, 12)
+            }
+        },
+    })
 }
 
 // ---- brushes for painting the ground of a spread, in world units ----------------

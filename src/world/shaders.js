@@ -224,6 +224,187 @@ void main() {
 }
 `
 
+// The binding. Lit in linear light, unlike the paper, because leather and brass live by
+// their highlights; the result goes back through the same fog as everything else.
+export const leatherVertex = /* glsl */ `
+#ifndef BRASS
+attribute vec2 skin;
+attribute float rub;
+#endif
+varying vec2 vUv;
+varying vec2 vSkin;
+varying float vRub;
+varying vec3 vWorld;
+varying vec3 vWorldN;
+void main() {
+    vUv = uv;
+    #ifdef BRASS
+        vec3 a = abs(normal);
+        vSkin = a.y > 0.5 ? position.xz : (a.x > 0.5 ? position.zy : position.xy);
+        vRub = 0.0;
+    #else
+        vSkin = skin;
+        vRub = rub;
+    #endif
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vWorld = w.xyz;
+    vWorldN = mat3(modelMatrix) * normal;
+    gl_Position = projectionMatrix * viewMatrix * w;
+}
+`
+
+export const leatherFragment = /* glsl */ `
+${AIR}
+uniform vec3 uKey;
+uniform vec3 uShade;
+uniform sampler2D uGrain;
+uniform sampler2D uArt;      // red gold leaf, green pressed blind, blue grime < 0.5 < rubbed
+uniform vec2 uArtSize;
+uniform float uTexel;
+varying vec2 vUv;
+varying vec2 vSkin;
+varying float vRub;
+varying vec3 vWorld;
+varying vec3 vWorldN;
+
+vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+
+float grainHeight(vec2 s) {
+    // two layings of the same hide, so the eye never finds the repeat
+    float swap = smoothstep(0.42, 0.58, texture2D(uNoise, s * 0.043).g);
+    vec3 a = texture2D(uGrain, s * 0.36).rgb;
+    vec3 b = texture2D(uGrain, mat2(0.8, 0.6, -0.6, 0.8) * s * 0.31 + 0.37).rgb;
+    vec3 g = mix(a, b, swap);
+    float crease = texture2D(uGrain, s * vec2(0.11, 0.075) + 0.2).b;
+    return g.r * 0.78 + g.g * 0.12 + crease * 0.32;
+}
+
+float pressed(vec2 uv) {
+    vec2 a = texture2D(uArt, uv, 1.0).rg;
+    return max(a.r, a.g);
+}
+
+// What a polished surface sees: fog and low sun above, dark forest floor below.
+vec3 around(vec3 dir, float rough) {
+    vec3 sky = lin(airColor(normalize(vec3(dir.x, max(dir.y, 0.0), dir.z))));
+    vec3 floorColor = vec3(0.05, 0.036, 0.02);
+    vec3 c = mix(floorColor, sky, smoothstep(-0.25 - rough * 0.5, 0.25 + rough * 0.5, dir.y));
+    return mix(c, lin(uFog) * 0.5, rough * 0.4);
+}
+
+float gloss(vec3 n, vec3 v, vec3 l, float rough) {
+    vec3 h = normalize(v + l);
+    float a = rough * rough;
+    float nh = max(dot(n, h), 0.0);
+    float q = nh * nh * (a * a - 1.0) + 1.0;
+    float d = a * a / (3.1416 * q * q);
+    float nl = max(dot(n, l), 0.0);
+    float nv = max(dot(n, v), 0.05);
+    float k = a * 0.5 + 0.02;
+    return d * nl / (4.0 * mix(nl, 1.0, k) * mix(nv, 1.0, k));
+}
+
+void main() {
+    vec3 v = normalize(cameraPosition - vWorld);
+    vec3 n = normalize(vWorldN);
+    if (dot(n, v) < 0.0) n = -n;
+
+    // directions on the surface in which the skin coordinates grow
+    vec3 px = dFdx(vWorld);
+    vec3 py = dFdy(vWorld);
+    vec2 sx = dFdx(vSkin);
+    vec2 sy = dFdy(vSkin);
+    vec3 cx = cross(n, px);
+    vec3 cy = cross(py, n);
+    float area = dot(px, cy);
+    vec3 gradU = (cy * sx.x + cx * sy.x) / area;
+    vec3 gradV = (cy * sx.y + cx * sy.y) / area;
+
+    vec4 broad = texture2D(uNoise, vSkin * 0.055 + 0.13);
+    vec4 patchy = texture2D(uNoise, vSkin * 0.21);
+    vec3 albedo;
+    vec3 f0;
+    float rough;
+    float cavity = 1.0;
+    vec2 slope;
+
+    #ifdef BRASS
+        float e = 0.03;
+        float d0 = texture2D(uNoise, vSkin * 0.5).b;
+        slope = vec2(texture2D(uNoise, (vSkin + vec2(e, 0.0)) * 0.5).b - d0, texture2D(uNoise, (vSkin + vec2(0.0, e)) * 0.5).b - d0) / e * 0.012;
+        float tarnish = smoothstep(0.36, 0.7, patchy.r * 0.75 + d0 * 0.25);
+        albedo = mix(vec3(0.0), vec3(0.09, 0.055, 0.02), tarnish);
+        f0 = mix(vec3(0.6, 0.38, 0.15), vec3(0.2, 0.125, 0.055), tarnish);
+        rough = 0.42 + tarnish * 0.2 + patchy.g * 0.08;
+    #else
+        vec3 art = texture2D(uArt, vUv).rgb;
+        float tool = max(art.r, art.g);
+        float worn = clamp(max((art.b - 0.5) * 2.0, 0.0) + vRub * (0.35 + 0.9 * smoothstep(0.35, 0.7, patchy.b)), 0.0, 1.0);
+        float grime = clamp((0.5 - art.b) * 2.0, 0.0, 1.0);
+
+        float h = grainHeight(vSkin);
+        float e = 0.012;
+        slope = vec2(grainHeight(vSkin + vec2(e, 0.0)) - h, grainHeight(vSkin + vec2(0.0, e)) - h) / e;
+        slope *= 0.017 * (1.0 - 0.72 * tool) * (1.0 - 0.45 * worn) * (0.7 + 0.6 * broad.b);
+        cavity = mix(1.0, smoothstep(0.1, 0.85, h), 0.6 * (1.0 - tool * 0.6));
+
+        // the tools leave a rounded groove
+        vec2 t = max(vec2(1.6 / uTexel), fwidth(vUv) * 0.75);
+        vec2 press = vec2(pressed(vUv + vec2(t.x, 0.0)) - pressed(vUv - vec2(t.x, 0.0)), pressed(vUv + vec2(0.0, t.y)) - pressed(vUv - vec2(0.0, t.y)));
+        slope -= press / (2.0 * t * uArtSize) * 0.016;
+
+        // dye sinks unevenly, darkens in the valleys and wears back to tan
+        vec3 dye = mix(vec3(0.05, 0.0075, 0.0065), vec3(0.135, 0.019, 0.013), smoothstep(0.3, 0.72, broad.r * 0.65 + patchy.r * 0.35));
+        dye *= 0.45 + 0.65 * cavity;
+        dye = mix(dye, vec3(0.27, 0.1, 0.045) * (0.45 + 0.65 * cavity), worn * 0.6);
+        dye *= 1.0 - 0.6 * grime;
+        dye *= 1.0 - 0.45 * art.g;
+        rough = 0.42 + 0.16 * broad.a + 0.12 * grime - 0.1 * worn - 0.08 * art.g;
+
+        // leaf holds on the pebbles and breaks up in the valleys and where hands have been
+        float hold = smoothstep(0.1, 0.42, h + 0.3 - worn * 0.5 - smoothstep(0.52, 0.8, patchy.a) * 0.45);
+        float gold = art.r * mix(0.25, 1.0, hold);
+        albedo = mix(dye, vec3(0.13, 0.075, 0.02), gold);
+        f0 = mix(vec3(0.04), vec3(0.74, 0.48, 0.17), gold);
+        rough = mix(rough, 0.36 + 0.12 * patchy.g, gold);
+    #endif
+
+    vec3 bent = normalize(n - (gradU * slope.x + gradV * slope.y));
+
+    // light: grey sky, the low sun behind, and the two lanterns
+    vec3 key = lin(uKey) * 1.0;
+    vec3 shade = lin(uShade);
+    float up = bent.y * 0.5 + 0.5;
+    float ground = mix(0.4, 1.0, smoothstep(-1.7, 0.6, vWorld.y));
+    vec3 diffuse = mix(shade * 0.7, key * 1.15, up * up) * ground;
+    vec3 shine = vec3(0.0);
+    vec3 sunDir = normalize(uSunDir + vec3(-0.15, 0.55, 0.0));
+    vec3 sun = lin(uSun) * 1.9 * ground;
+    diffuse += sun * max(dot(bent, sunDir), 0.0) * 0.42;
+    shine += sun * gloss(bent, v, sunDir, rough);
+    // a soft window of light over the reader's shoulder keeps the grain legible
+    vec3 fill = normalize(vec3(-0.75, 0.42, 0.35));
+    diffuse += key * max(dot(bent, fill), 0.0) * 0.4 * ground;
+    shine += key * 0.85 * gloss(bent, v, fill, rough) * ground;
+    for (int i = 0; i < 2; i++) {
+        vec3 to = (i == 0 ? vec3(-13.6, 4.2, -5.4) : vec3(14.2, 4.0, -3.4)) - vWorld;
+        float d2 = dot(to, to);
+        vec3 l = to / sqrt(d2);
+        vec3 lamp = vec3(1.0, 0.56, 0.2) * 46.0 / (18.0 + d2);
+        diffuse += lamp * max(dot(bent, l), 0.0) * 0.6;
+        shine += lamp * gloss(bent, v, l, rough);
+    }
+    float nv = max(dot(bent, v), 0.0);
+    vec3 fresnel = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0);
+    vec3 color = albedo * diffuse + shine * f0 * cavity + around(reflect(-v, bent), rough) * fresnel * cavity * ground;
+
+    // highlights roll off instead of burning out to flat yellow
+    color = mix(color, 1.0 - exp(-color * 1.35), smoothstep(0.12, 0.6, max(color.r, max(color.g, color.b))));
+    color = pow(clamp(color, 0.0, 1.0), vec3(1.0 / 2.2));
+    gl_FragColor = vec4(throughAir(color, vWorld, 1.0), 1.0);
+}
+`
+
 // Mirror images. Each reflected point is slid along the eye ray onto the water, so
 // reflections sit in the surface and boats and bridges cover them naturally.
 export const reflectVertex = /* glsl */ `
