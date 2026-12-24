@@ -1,28 +1,20 @@
-import { BackSide, Group, InstancedMesh, Matrix4, Mesh, Euler, Quaternion, ShaderMaterial, SphereGeometry, Vector3 } from "three"
+import { BackSide, BufferAttribute, Color, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector2 } from "three"
 import { KIND, Paper, autumn, ridge, shadeOf } from "./kit"
 import { paperMaterial } from "./materials"
-import { domeFragment, domeVertex } from "./shaders"
-import { AUTUMN } from "./palette"
+import { counterFragment, counterVertex, domeFragment, domeVertex } from "./shaders"
+import { PIGMENT } from "./palette"
 import { seeded } from "./random"
-import { glows, leaves, mist } from "./effects"
+import { mist } from "./effects"
 
 const GROUND = -1.75
+// the counter stops here; behind it stand the drawers
+const BACK = -12.5
+const WALL = -18
 
-// The autumn wood the book lies in. Mostly it is seen as shapes in fog.
-export const createSurroundings = (air, small) => {
-    const root = new Group()
-    const dome = new Mesh(new SphereGeometry(1, 40, 24), new ShaderMaterial({
-        uniforms: air, vertexShader: domeVertex, fragmentShader: domeFragment, side: BackSide, depthWrite: false,
-    }))
-    dome.frustumCulled = false
-    dome.renderOrder = -1
-    root.add(dome)
-
+// Seen beyond an open page: hills and great bare trunks, mostly shapes in fog.
+const autumnWood = (small) => {
     const random = seeded(21)
     const wood = new Paper(4)
-    // forest floor
-    wood.at(0, GROUND - 0.1, 0, 0, () => wood.box(0, 0, 0, 220, 0.1, 220, "#6b5a3a", KIND.metal))
-    // far hills
     for (const [z, h, c, s] of [[-58, 11, "#6c6a4c", 3], [-44, 7, "#7a6a42", 8]]) ridge(wood, z, 170, h, c, { base: GROUND, trees: 0, seed: s, depth: 0.4 })
     // great bare trunks, ring after ring
     const trunks = small ? 26 : 44
@@ -34,6 +26,8 @@ export const createSurroundings = (air, small) => {
         if (z > -15 && Math.abs(x) < 23) continue
         const h = 15 + random() * 16
         const r = 0.45 + random() * 0.7
+        // the counter hides nothing that stands beside it, so keep the trees behind
+        if (z > BACK - 2) continue
         wood.at(x, GROUND, z, random() * 6, () => {
             wood.tube(0, 0, 0, r * 1.7, r, 1.6, "#4b3b2b", KIND.plank, 7)
             wood.tube(0, 1.6, 0, r, r * 0.45, h, "#54422f", KIND.plank, 7)
@@ -58,58 +52,126 @@ export const createSurroundings = (air, small) => {
             }
         })
     }
-    const paper = paperMaterial(air)
-    root.add(new Mesh(wood.build(), paper))
+    return wood.build()
+}
 
-    // leaves already fallen round the book, big as a hand beside it
-    const one = new Paper(6)
-    one.cut([[0, -0.6], [0.2, -0.28], [0.44, -0.2], [0.3, 0.06], [0.36, 0.34], [0.14, 0.3], [0, 0.66], [-0.14, 0.3], [-0.36, 0.34], [-0.3, 0.06], [-0.44, -0.2], [-0.2, -0.28]], 0.012, "#ffffff", KIND.foliage, null)
-    const batches = AUTUMN.slice(0, 4).map((c, i) => {
-        const g = one.build()
-        for (let j = 0; j < g.attributes.tint.count; j++) g.attributes.tint.setXYZ(j, ...shadeOf(c, 1).toArray())
-        const n = small ? 26 : 60
-        const mesh = new InstancedMesh(g, paper, n)
-        const m = new Matrix4()
-        for (let k = 0; k < n; k++) {
-            const t = random() * Math.PI * 2
-            const d = 1 + Math.pow(random(), 1.6) * 0.9
-            const s = 0.5 + random() * 0.75
-            m.compose(
-                new Vector3(Math.cos(t) * 12.4 * d, GROUND + 0.04 + i * 0.01, Math.sin(t) * 9.2 * d),
-                new Quaternion().setFromEuler(new Euler(-Math.PI / 2 + (random() - 0.5) * 0.35, (random() - 0.5) * 0.35, random() * 6)),
-                new Vector3(s, s, s),
-            )
-            mesh.setMatrixAt(k, m)
+// The wall behind the counter: small drawers with brass knobs, bolts of cloth above.
+const fittings = () => {
+    const p = new Paper(12)
+    const random = seeded(17)
+    const { mahogany, mahoganyDark } = PIGMENT
+    const knobs = []
+    const w = 4.4
+    const h = 1.9
+    const half = 9
+    p.box(0, -9, WALL - 1.2, w * half * 2 + 6, 30, 0.6, mahoganyDark, KIND.plank)
+    for (let row = 0; row < 4; row++) {
+        const y = -4.4 + row * h
+        for (let i = -half; i < half; i++) {
+            const x = (i + 0.5) * w
+            p.box(x, y + 0.1, WALL - 0.4, w - 0.24, h - 0.2, 0.5, mahogany, KIND.plank)
+            p.box(x, y + 0.3, WALL - 0.1, w - 0.75, h - 0.6, 0.08, mahogany, KIND.plank)
+            for (const s of [-1, 1]) knobs.push([x + s * 0.95, y + h * 0.5, WALL + 0.12])
         }
-        mesh.frustumCulled = false
-        root.add(mesh)
-        return mesh
-    })
-
-    // two lanterns keep the reader company
-    const lamp = new Paper(9)
-    const lampGlow = []
-    for (const [x, z] of [[-13.6, -5.4], [14.2, -3.4]]) {
-        lamp.at(x, GROUND, z, 0.4, () => {
-            lamp.tube(0, 0, 0, 0.85, 0.75, 0.22, "#3b3833", KIND.metal, 6)
-            lamp.tube(0, 0.22, 0, 0.5, 0.5, 1.5, "#ffd48a", KIND.metal, 6)
-            for (let i = 0; i < 6; i++) lamp.box(Math.cos((i / 6) * 6.283) * 0.62, 0.22, Math.sin((i / 6) * 6.283) * 0.62, 0.09, 1.5, 0.09, "#3b3833", KIND.metal)
-            lamp.cone(0, 1.72, 0, 0.95, 0.75, "#3b3833", KIND.metal, 6)
-            lamp.ring(0, 2.75, 0, 0.32, 0.05, "#3b3833")
-        })
-        lampGlow.push([x, GROUND + 1, z, 7, "#ffb050", 0.5], [x, GROUND + 1, z, 2.6, "#ffd890", 0.7])
     }
-    root.add(new Mesh(lamp.build(), paper))
-    const open = { ...air, uOpen: { value: 1 } }
-    root.add(glows(open, lampGlow))
+    const top = -4.4 + 4 * h
+    p.box(0, top, WALL, w * half * 2 + 6, 0.3, 1.8, mahogany, KIND.plank)
+    for (const row of [0, 1]) {
+        const y = top + 0.3 + row * 4.6
+        for (let i = -3; i <= 3; i++) p.box(i * 13.2, y, WALL - 0.2, 0.4, 4.4, 1.6, mahogany, KIND.plank)
+        p.box(0, y + 4.3, WALL - 0.2, w * half * 2 + 6, 0.3, 1.6, mahogany, KIND.plank)
+        for (let i = -3; i < 3; i++) {
+            for (let k = 0; k < 4; k++) {
+                const r = 0.42 + random() * 0.1
+                const cloth = PIGMENT.cloths[Math.floor(random() * PIGMENT.cloths.length)]
+                p.at(i * 13.2 + 0.9, y + 0.5 + k * 0.95, WALL - 0.1, [0, 0, -Math.PI / 2], () => p.tube(0, 0, 0, r, r, 10.6 + random() * 1.2, cloth, KIND.plain, 12))
+            }
+        }
+    }
+    return { wall: p.build(), knobs }
+}
 
-    const drift = leaves(air, small ? 46 : 110, { box: [17, 13, 12], centre: [0, -1.6, -1], size: 0.2 })
-    root.add(drift)
-    const bank = (x, y, z, w, h, a) => [x, y, z, w, h, a]
-    root.add(mist(open, [
-        bank(-14, GROUND, -13, 26, 6, 0.75), bank(4, GROUND, -15, 30, 7, 0.75), bank(18, GROUND, -20, 34, 10, 0.8),
-        bank(-20, GROUND, -26, 40, 13, 0.85), bank(8, GROUND, -32, 46, 15, 0.85),
-    ], 30))
+// A brass yardstick let into the counter, for measuring cloth.
+const yardstick = () => {
+    const p = new Paper(5)
+    const { brass, mahoganyDark } = PIGMENT
+    const z = 9.6
+    p.box(4.9, GROUND, z, 30, 0.014, 0.62, brass, KIND.metal)
+    for (let i = 0; i <= 120; i++) {
+        const long = i % 10 === 0 ? 0.42 : i % 5 === 0 ? 0.3 : 0.18
+        p.box(-9.9 + i * 0.2467, GROUND + 0.004, z - 0.31 + long / 2, 0.028, 0.014, long, mahoganyDark, KIND.plain)
+    }
+    return p.build()
+}
 
-    return { root, drift, batches }
+// Paper gives every facet its own flat shade; turned brass has to stay round.
+const colored = (g, kind, color) => {
+    const n = g.attributes.position.count
+    const tint = new Color(color).toArray()
+    g.setAttribute("tint", new BufferAttribute(new Float32Array(n * 3).map((_, i) => tint[i % 3]), 3))
+    g.setAttribute("kind", new BufferAttribute(new Float32Array(n).fill(kind), 1))
+    return g
+}
+
+// The counter bell, turned in one piece.
+const bell = () => {
+    const dome = Array.from({ length: 13 }, (_, i) => {
+        const a = (i / 12) * (Math.PI / 2)
+        return [Math.cos(a) * 1.02, 0.42 + Math.sin(a) * 0.86]
+    })
+    const parts = [
+        [KIND.plank, PIGMENT.mahoganyDark, [[1.25, 0], [1.25, 0.13], [1.22, 0.17], [1.1, 0.24], [0.9, 0.28], [0, 0.28]]],
+        [KIND.metal, PIGMENT.brass, [[0.96, 0.36], [1.07, 0.35], [1.1, 0.38], [1.07, 0.42], ...dome]],
+        [KIND.metal, PIGMENT.brass, [[0.07, 1.2], [0.07, 1.4], [0.16, 1.42], [0.2, 1.5], [0.17, 1.58], [0, 1.62]]],
+    ]
+    return parts.map(([kind, color, outline]) =>
+        colored(new LatheGeometry(outline.map(([r, y]) => new Vector2(r, y)), 48), kind, color).translate(14.6, GROUND, -1.6))
+}
+
+export const createSurroundings = (air, small) => {
+    const root = new Group()
+    const dome = new Mesh(new SphereGeometry(1, 40, 24), new ShaderMaterial({
+        uniforms: air, vertexShader: domeVertex, fragmentShader: domeFragment, side: BackSide, depthWrite: false,
+    }))
+    dome.frustumCulled = false
+    dome.renderOrder = -1
+    root.add(dome)
+
+    // The book lies on the counter for the whole visit. The shop is there while it is
+    // shut; the wood and its fog belong to the pages and come up as they open.
+    const solid = (uniforms, defines = {}) => new ShaderMaterial({ uniforms, defines, vertexShader: counterVertex, fragmentShader: counterFragment })
+    const top = new Mesh(new PlaneGeometry(150, 72).rotateX(-Math.PI / 2).translate(0, GROUND, BACK + 36), solid(air, { TOP: 1 }))
+    const fixed = solid(air)
+    root.add(top, ...[yardstick(), ...bell()].map((g) => new Mesh(g, fixed)))
+
+    const shopAir = { ...air, uDensity: { value: 0 } }
+    const { wall, knobs } = fittings()
+    const dim = solid(shopAir)
+    const brass = new InstancedMesh(colored(new SphereGeometry(0.15, 14, 10), KIND.metal, PIGMENT.brass), dim, knobs.length)
+    knobs.forEach((at, i) => brass.setMatrixAt(i, new Matrix4().makeTranslation(...at)))
+    brass.frustumCulled = false
+    const shop = new Group()
+    shop.add(new Mesh(wall, dim), brass)
+    root.add(shop)
+
+    const woodAir = { ...air, uDensity: { value: 0 } }
+    const wood = new Mesh(autumnWood(small), paperMaterial(woodAir))
+    const bankAir = { ...air, uOpen: { value: 1 } }
+    const banks = mist(bankAir, [
+        [-14, GROUND, -14, 26, 6, 0.75], [4, GROUND, -15, 30, 7, 0.75], [18, GROUND, -20, 34, 10, 0.8],
+        [-20, GROUND, -26, 40, 13, 0.85], [8, GROUND, -32, 46, 15, 0.85],
+    ], 30)
+    root.add(wood, banks)
+
+    return {
+        root,
+        // 1 in the shop, 0 in the world of the pages. Whatever is leaving dissolves into the air.
+        mood(inShop) {
+            shopAir.uDensity.value = air.uDensity.value + (1 - inShop) * 2
+            woodAir.uDensity.value = air.uDensity.value + inShop * 2
+            bankAir.uOpen.value = 1 - inShop * 1.667
+            shop.visible = inShop > 0.001
+            wood.visible = banks.visible = inShop < 0.999
+        },
+    }
 }

@@ -66,9 +66,10 @@ export const createWorld = async ({ canvas, ids, small = false, calm = false, on
         mix("shade", air.uShade)
         mix("water", air.uWater)
         air.uSunDir.value.copy(from.sunDir).lerp(to.sunDir, t).normalize()
-        for (const [key, uniform] of [["sunSize", air.uSunSize], ["density", air.uDensity], ["mist", air.uMist], ["lit", air.uLit], ["stars", air.uStars]]) {
+        for (const [key, uniform] of [["sunSize", air.uSunSize], ["density", air.uDensity], ["mist", air.uMist], ["lit", air.uLit], ["stars", air.uStars], ["shop", air.uShop]]) {
             uniform.value = from[key] + (to[key] - from[key]) * t
         }
+        around.mood(air.uShop.value)
     }
     applyWeather(1)
 

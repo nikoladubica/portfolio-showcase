@@ -1,4 +1,4 @@
-import { AlwaysStencilFunc, Color, DoubleSide, EqualStencilFunc, ReplaceStencilOp, ShaderMaterial, Vector3 } from "three"
+import { AlwaysStencilFunc, Color, DoubleSide, EqualStencilFunc, ReplaceStencilOp, ShaderMaterial, Vector2, Vector3 } from "three"
 import { paperFragment, paperVertex, reflectFragment, reflectVertex } from "./shaders"
 import { noiseTexture } from "./textures"
 
@@ -23,6 +23,10 @@ export const createAir = () => ({
     uStars: { value: 0 },
     uOpen: { value: 1 },
     uScale: { value: 1 },
+    // 1 while the book lies shut in the shop
+    uShop: { value: 1 },
+    // what throws a shadow on the counter: left edge and height of the book
+    uBook: { value: new Vector2(0, 0) },
 })
 
 export const paperMaterial = (air, { sway = 0, wave = 0, map = null, water = false } = {}) =>

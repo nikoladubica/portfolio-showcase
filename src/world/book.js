@@ -53,8 +53,8 @@ const half = (side) => {
     const w = HALF_W - GAP
     // built in gatherings so the fore-edge reads as many sheets
     for (let i = 0; i < 9; i++) {
-        const step = (i % 2) * 0.03
-        p.box(mid - (side * step) / 2, -THICK + (i * THICK) / 9, 0, w - step, THICK / 9 - 0.006, HALF_D * 2 - step * 2, i % 3 ? "#e6d5ae" : "#d4bf90", KIND.metal)
+        const step = (i % 2) * 0.014
+        p.box(mid - (side * step) / 2, -THICK + (i * THICK) / 9, 0, w - step, THICK / 9, HALF_D * 2 - step * 2, i % 3 ? "#e6d5ae" : "#dccba0", KIND.leaves)
     }
     // the lining behind the gutter
     p.box(side * 0.03, -THICK - 0.2, 0, 0.06, THICK + 0.2, HALF_D * 2 + 0.3, PIGMENT.bottleGreen, KIND.metal)
@@ -149,6 +149,8 @@ export const createBook = (air, small = false) => {
             pageL.visible = t > 0.001
             spineMesh.visible = t < 0.999
             if (spineMesh.visible) spine.bend(t)
+            const lean = Math.PI * (1 - t)
+            air.uBook.value.set(Math.min(-0.8 * (1 - t), -Math.cos(lean) * BOARD_W), -OUTER * (1.35 - 0.35 * Math.cos(2 * lean) + (1 - t) * 0.65))
         },
         show(map) {
             maps[0] = maps[1] = map

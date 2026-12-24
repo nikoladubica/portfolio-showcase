@@ -6,7 +6,7 @@ import { AUTUMN, PIGMENT } from "./palette"
 import { seeded } from "./random"
 
 // What a surface is printed with. The shader draws the detail (see shaders.js).
-export const KIND = { plain: 0, stone: 1, slate: 2, plank: 3, foliage: 4, window: 5, print: 6, water: 7, metal: 8, day: 9 }
+export const KIND = { plain: 0, stone: 1, slate: 2, plank: 3, foliage: 4, window: 5, print: 6, water: 7, metal: 8, day: 9, leaves: 10 }
 
 const v = new Vector3()
 const a = new Vector3()
