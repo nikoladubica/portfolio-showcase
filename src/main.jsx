@@ -1,29 +1,23 @@
 import { StrictMode } from "react"
 import { createRoot, hydrateRoot } from "react-dom/client"
-import { MotionConfig } from "framer-motion"
 import App from "./App"
 
-// Only the weights/styles actually rendered are imported. Audited against src/ and
-// index.css: Cormorant Garamond uses 400/400-italic (masthead, footer, display italic),
-// 500 (font-medium headings), 600 (font-semibold + h1-h4 default); EB Garamond uses
-// 400/400-italic (body + serif italic); Courier Prime uses 400 (font-mono, buttons);
-// UnifrakturCook uses 700 (blackletter dropcap + section headings).
-import "@fontsource/cormorant-garamond/400.css"
+// Only the weights/styles actually rendered are imported. Libre Caslon Text: names,
+// headings and the 3D cover. Cabin: reading text, menu, buttons and labels. Cormorant
+// Garamond and UnifrakturCook are only printed on the pages of the 3D book.
 import "@fontsource/cormorant-garamond/400-italic.css"
-import "@fontsource/cormorant-garamond/500.css"
 import "@fontsource/cormorant-garamond/600.css"
-import "@fontsource/eb-garamond/400.css"
-import "@fontsource/eb-garamond/400-italic.css"
-import "@fontsource/courier-prime/400.css"
 import "@fontsource/unifrakturcook/700.css"
+import "@fontsource/libre-caslon-text/400.css"
+import "@fontsource/libre-caslon-text/400-italic.css"
+import "@fontsource/libre-caslon-text/700.css"
+import "@fontsource-variable/cabin/wght.css"
 
 import "./index.css"
 
 const appTree = (
     <StrictMode>
-        <MotionConfig reducedMotion="user">
-            <App />
-        </MotionConfig>
+        <App />
     </StrictMode>
 )
 
