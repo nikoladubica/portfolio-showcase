@@ -2,17 +2,16 @@ import { StrictMode } from "react"
 import { createRoot, hydrateRoot } from "react-dom/client"
 import App from "./App"
 
-// Only the weights/styles actually rendered are imported: Cormorant Garamond 600 and
-// 400-italic (headings, signs, the 3D cover), EB Garamond 400 and 400-italic (text),
-// UnifrakturCook 700 (blackletter headings, chapter titles printed on the 3D pages).
+// Only the weights/styles actually rendered are imported. Libre Caslon Text: names,
+// headings and the 3D cover. Cabin: reading text, menu, buttons and labels. Cormorant
+// Garamond and UnifrakturCook are only printed on the pages of the 3D book.
 import "@fontsource/cormorant-garamond/400-italic.css"
 import "@fontsource/cormorant-garamond/600.css"
-import "@fontsource/eb-garamond/400.css"
-import "@fontsource/eb-garamond/400-italic.css"
 import "@fontsource/unifrakturcook/700.css"
 import "@fontsource/libre-caslon-text/400.css"
 import "@fontsource/libre-caslon-text/400-italic.css"
 import "@fontsource/libre-caslon-text/700.css"
+import "@fontsource-variable/cabin/wght.css"
 
 import "./index.css"
 

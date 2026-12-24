@@ -72,12 +72,12 @@ const App = () => {
                         />
                     </Suspense>
                 )}
-                <Leaf {...props(0)}><About /></Leaf>
+                <Leaf {...props(0)}><About book={book} route={route} /></Leaf>
                 <Leaf {...props(1)}><Works book={book} focus={route.focus} /></Leaf>
-                <Leaf {...props(2)}><Skills /></Leaf>
+                <Leaf {...props(2)}><Skills book={book} /></Leaf>
                 <Leaf {...props(3)}>
-                    <OpenSource />
-                    <Ledger ledger={ledger} />
+                    <OpenSource book={book} />
+                    <Ledger ledger={ledger} book={book} />
                 </Leaf>
                 <Leaf {...props(4)}>
                     <Contact />

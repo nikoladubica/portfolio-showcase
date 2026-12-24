@@ -8,7 +8,7 @@ Personal portfolio site for **Nikola Čučuković**, a Front-End Developer: an o
 - **[Three.js](https://threejs.org/)** - the 3D book, loaded on demand in its own chunk
 - **[Vite 8](https://vite.dev/)** - dev server, build and prerendering
 - **[Tailwind CSS 4](https://tailwindcss.com/)** - configured in CSS via the `@theme` block in `src/index.css` (no `tailwind.config.js`)
-- **[Fontsource](https://fontsource.org/)** - self-hosted fonts (Cormorant Garamond, EB Garamond, UnifrakturCook)
+- **[Fontsource](https://fontsource.org/)** - self-hosted fonts (Libre Caslon Text and Cabin for the interface; Cormorant Garamond and UnifrakturCook on the pages of the 3D book)
 
 ## Getting Started
 
@@ -34,7 +34,7 @@ Open [http://localhost:5173](http://localhost:5173) (Vite's default port — che
 
 The same prerendered HTML is shown in one of two ways:
 
-- **Book** - the 3D world with the text on a loose leaf beside it. Used where WebGL 2 is hardware backed and reduced motion is not requested.
+- **Book** - the 3D world with the text on a dark green panel beside it. Used where WebGL 2 is hardware backed and reduced motion is not requested.
 - **Plain** - an illustrated page. Used otherwise, without JavaScript, and by choice from the masthead.
 
 An inline script in `index.html` picks the edition before first paint by setting `data-edition` on `<html>`.
@@ -69,7 +69,7 @@ src/
     kit.js            Paper geometry helpers
     shaders.js        Engraved paper, water, fog, leather and polished wood
     places/           One file per spread
-public/img/plates/    Stills of the five places for the plain edition
+public/img/plates/    Stills of the five places (kept, not shown in the shopfront design)
 ```
 
 If a scene changes noticeably, capture its still in `public/img/plates/` again (1600 x 900).
