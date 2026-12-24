@@ -85,16 +85,15 @@ export const openSourceProjects = [
     }
 ]
 
-// ☞ Placeholder values - confirm real numbers with Nikola before shipping (marked ☞ below).
 // Open-Source Repos is derived from openSourceProjects.length so it can never drift from the list.
 export const stats = [
-    { val: '3', lab: 'Countries Served' },        // ☞ placeholder
-    { val: '8', lab: 'Sites Maintained' },        // ☞ placeholder
+    { val: '4', lab: 'Countries Served' }, // Switzerland, Austria, USA, Serbia
+    { val: '8', lab: 'Sites Maintained' },
     { val: '∞', lab: 'Cups of Coffee' },
     { val: '5+', lab: 'Years Shipping' },
     { val: '10+', lab: 'Projects Delivered' },
     { val: String(openSourceProjects.length), lab: 'Open-Source Repos' },
-    { val: '6', lab: 'Production Sites Live' },    // ☞ placeholder
+    { val: '6', lab: 'Production Sites Live' },
     { val: '12', lab: 'Happy Companies' },
 ]
 
