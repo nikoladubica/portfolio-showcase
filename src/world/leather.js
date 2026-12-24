@@ -1,11 +1,9 @@
-// The binding: grained hide over thick boards, gold leaf pressed into it, aged brass.
+// The binding: grained hide over thick boards, with gold leaf pressed into it.
 // Everything else in the book is matt paper; this is the one surface that takes a shine.
 import {
-    BufferAttribute, BufferGeometry, DataTexture, DoubleSide, ExtrudeGeometry, LinearFilter,
-    LinearMipmapLinearFilter, Matrix4, RepeatWrapping, RGBAFormat, ShaderMaterial, Shape, SphereGeometry,
-    Vector2, Vector3,
+    BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter,
+    RepeatWrapping, RGBAFormat, ShaderMaterial, Vector2,
 } from "three"
-import { Paper } from "./kit"
 import { PIGMENT } from "./palette"
 import { leatherFragment, leatherVertex } from "./shaders"
 import { seeded } from "./random"
@@ -67,42 +65,39 @@ const grainTexture = (size) => {
     return t
 }
 
-// Leather nobody has tooled: no gold, nothing pressed, neither rubbed nor grimy.
-const untooled = () => {
-    const t = new DataTexture(new Uint8Array([0, 0, 128, 255]), 1, 1, RGBAFormat)
+const single = (r, g, b) => {
+    const t = new DataTexture(new Uint8Array([r, g, b, 255]), 1, 1, RGBAFormat)
     t.needsUpdate = true
     return t
 }
 
 export const createLeather = (air, small) => {
     const grain = { value: grainTexture(small ? 256 : 512) }
-    const blank = untooled()
+    const green = new Color(PIGMENT.bottleGreen)
+    const untooled = single(0, 0, 0)
+    const plain = single(green.r * 255, green.g * 255, green.b * 255)
     const materials = []
-    const material = (defines, art, w, h) => {
-        const m = new ShaderMaterial({
-            vertexShader: leatherVertex,
-            fragmentShader: leatherFragment,
-            side: DoubleSide,
-            defines,
-            uniforms: {
-                ...air,
-                uGrain: grain,
-                uArt: { value: art },
-                uArtSize: { value: new Vector2(w, h) },
-                uTexel: { value: art.image.width },
-            },
-        })
-        materials.push(m)
-        return m
-    }
     return {
-        // `art` is a tooling map (see coverTexture) that covers w by h world units
-        hide: (art = blank, w = 1, h = 1) => material({}, art, w, h),
-        brass: () => material({ BRASS: 1 }, blank, 1, 1),
+        // `art` is what paintCover returns, stretched over w by h world units
+        hide({ tooling, dye } = { tooling: untooled, dye: plain }, w = 1, h = 1) {
+            const m = new ShaderMaterial({
+                vertexShader: leatherVertex,
+                fragmentShader: leatherFragment,
+                side: DoubleSide,
+                uniforms: {
+                    ...air,
+                    uGrain: grain,
+                    uArt: { value: tooling },
+                    uDye: { value: dye },
+                    uArtSize: { value: new Vector2(w, h) },
+                    uTexel: { value: tooling.image.width },
+                },
+            })
+            materials.push(m)
+            return m
+        },
         dispose() {
-            grain.value.dispose()
-            blank.dispose()
-            materials.forEach((m) => m.dispose())
+            for (const t of [grain.value, untooled, plain, ...materials]) t.dispose()
         },
     }
 }
@@ -186,10 +181,8 @@ export const boardGeometry = (side, w, d, y, thick) => {
     return surface(pos, nor, uv, skin, rub, idx)
 }
 
-export const SPINE_BANDS = [-4.7, -2.35, 0, 2.35, 4.7]
-
-// The spine is drawn from the hinge of one board to the hinge of the other, over raised
-// cords. It is bent again whenever the boards move.
+// The spine is drawn from the hinge of one board to the hinge of the other. It is
+// bent again whenever the boards move.
 export const createSpine = (radius, d) => {
     const across = 22
     const along = 120
@@ -201,14 +194,13 @@ export const createSpine = (radius, d) => {
     const lift = []
     for (let j = 0; j <= along; j++) {
         const z = (j / along - 0.5) * d
-        const cord = SPINE_BANDS.reduce((s, b) => s + Math.exp(-(((z - b) / 0.2) ** 4)), 0)
         const cap = Math.max(0, (Math.abs(z) - d / 2 + 0.16) / 0.16)
-        lift.push(cord * 0.15 - cap * cap * 0.16)
+        lift.push(-cap * cap * 0.16)
         for (let i = 0; i <= across; i++) {
             const s = i / across
             uv.push(s, 1 - j / along)
             skin.push(s * radius * 2.4, -z)
-            rub.push(Math.min(1, cord * 0.5 + (cap > 0 ? 0.9 : 0)) * Math.sin(Math.PI * s))
+            rub.push((cap > 0 ? 0.9 : 0) * Math.sin(Math.PI * s))
             if (i && j) {
                 const a = j * (across + 1) + i
                 idx.push(a, a - 1, a - across - 1, a - 1, a - across - 2, a - across - 1)
@@ -236,57 +228,4 @@ export const createSpine = (radius, d) => {
             geometry.computeVertexNormals()
         },
     }
-}
-
-// ---- brass -------------------------------------------------------------------------
-
-const curved = (start, curves) => {
-    const s = new Shape()
-    s.moveTo(...start)
-    for (const c of curves) {
-        if (c.length === 2) s.lineTo(...c)
-        else s.quadraticCurveTo(...c)
-    }
-    s.closePath()
-    return s
-}
-
-// A cast plate laid on the outer face of a board: shape x runs along (ix, 0, 0), shape y
-// along (0, 0, iz), and it stands proud downwards from y.
-const plate = (p, shape, x, y, z, ix, iz, depth = 0.05) => {
-    const bevel = 0.035
-    const g = new ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: 10 })
-    g.applyMatrix4(new Matrix4().makeBasis(new Vector3(ix, 0, 0), new Vector3(0, 0, iz), new Vector3(0, -1, 0)).setPosition(x, y, z))
-    p.geo(g, PIGMENT.brass)
-}
-
-const stud = (p, x, y, z, r) => p.geo(new SphereGeometry(r, 20, 12).scale(1, 0.62, 1).translate(x, y, z), PIGMENT.brass)
-
-export const cornerGeometry = (side, w, d, y) => {
-    const p = new Paper(3)
-    const trefoil = curved([-0.05, -0.05], [[1.75, -0.05], [1.62, 0.44, 1.1, 0.46], [1.3, 1.3, 0.46, 1.1], [0.44, 1.62, -0.05, 1.75]])
-    for (const outer of [false, true]) {
-        for (const s of [-1, 1]) {
-            const x = side * (outer ? w : 0.05)
-            const inX = outer ? -side : side
-            plate(p, trefoil, x, y, (s * d) / 2, inX, -s)
-            stud(p, x + inX * 0.52, y - 0.07, s * (d / 2 - 0.52), 0.21)
-            for (const [a, b] of [[1.36, 0.17], [0.17, 1.36]]) stud(p, x + inX * a, y - 0.07, s * (d / 2 - b), 0.065)
-        }
-    }
-    return p.build()
-}
-
-// Two clasps: a plate on the cover, a hinge at its edge and a strap down the fore-edge.
-export const claspGeometry = (side, w, y) => {
-    const p = new Paper(8)
-    const tongue = curved([-0.02, -0.44], [[0.95, -0.44], [1.05, -0.3, 1.25, -0.26], [1.45, -0.2, 1.72, 0], [1.45, 0.2, 1.25, 0.26], [1.05, 0.3, 0.95, 0.44], [-0.02, 0.44]])
-    for (const z of [-3.4, 3.4]) {
-        plate(p, tongue, side * w, y, z, -side, 1)
-        for (const [a, b] of [[0.3, -0.24], [0.3, 0.24], [1.22, 0]]) stud(p, side * (w - a), y - 0.07, z + b, 0.085)
-        p.at(side * (w + 0.05), y + 0.02, z - 0.46, [Math.PI / 2, 0, 0], () => p.tube(0, 0, 0, 0.12, 0.12, 0.92, PIGMENT.brass, 0, 14))
-        p.box(side * (w + 0.08), y, z, 0.08, -y * 2 - 0.34, 0.7, PIGMENT.brass)
-        p.at(side * (w + 0.05), -y - 0.3, z - 0.4, [Math.PI / 2, 0, 0], () => p.tube(0, 0, 0, 0.1, 0.1, 0.8, PIGMENT.brass, 0, 14))
-    }
-    return p.build()
 }

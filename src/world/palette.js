@@ -40,6 +40,9 @@ export const PIGMENT = {
     blueDark: "#3c5261",
     white: "#f3ecdc",
     red: "#a23b2a",
+    bottleGreen: "#0f2e25",
+    signboard: "#0b0d0c",
+    signShade: "#5d1c14",
 }
 
 export const AUTUMN = ["#b0572b", "#cf9433", "#a8452a", "#c97c2e", "#8f7a35", "#d9a94a"]

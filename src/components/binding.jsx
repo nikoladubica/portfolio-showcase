@@ -5,10 +5,10 @@ const Binding = ({ ready, onLeave }) => (
         <div className="binding__fog" aria-hidden="true"></div>
         <div className="binding__fog binding__fog--near" aria-hidden="true"></div>
         <div className="relative flex flex-col items-center text-center px-6">
-            <svg viewBox="0 0 120 132" className="w-28 text-brass-400" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-                <path d="M8 130V62Q12 26 60 4q48 22 52 58v68Z" strokeWidth="2.4" />
-                <path d="M60 18v14M46 62q0-22 14-30 14 8 14 30M42 62h36v16H42ZM34 100V60l5-16 5 16M76 60l5-16 5 16v40M16 100V80l7-14 7 14v20M90 100V80l7-14 7 14v20M30 82h60M14 100h92" />
-                <path className="binding__water" d="M14 108q8-3 15 0t15 0 15 0 15 0 15 0 15 0M20 115q8-3 15 0t15 0 15 0 15 0 15 0M30 122q8-3 15 0t15 0 15 0 15 0" />
+            <svg viewBox="0 0 120 120" className="w-28 text-brass-400" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                <path d="M4 10h112M7 15h106M10 20h100v20H10ZM4 114h112" strokeWidth="2.4" />
+                <path d="M10 40v74M18 40v74M102 40v74M110 40v74M26 48h44v40H26ZM26 58h44M37 48v10M48 48v10M59 48v10M26 94h12v14H26ZM42 94h12v14H42ZM58 94h12v14H58ZM76 48h20v66H76ZM76 57h20M80 62h12v24H80ZM80 94h12v14H80Z" />
+                <path d="M24 30h72" strokeWidth="5" />
             </svg>
             <p className="font-display text-2xl text-paper-50 mt-5">Nikola Čučuković</p>
             <p className="font-serif italic text-md text-paper-200 mt-1">The book is being brought out of the fog.</p>

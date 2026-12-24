@@ -224,13 +224,11 @@ void main() {
 }
 `
 
-// The binding. Lit in linear light, unlike the paper, because leather and brass live by
+// The binding. Lit in linear light, unlike the paper, because leather and gold live by
 // their highlights; the result goes back through the same fog as everything else.
 export const leatherVertex = /* glsl */ `
-#ifndef BRASS
 attribute vec2 skin;
 attribute float rub;
-#endif
 varying vec2 vUv;
 varying vec2 vSkin;
 varying float vRub;
@@ -238,14 +236,8 @@ varying vec3 vWorld;
 varying vec3 vWorldN;
 void main() {
     vUv = uv;
-    #ifdef BRASS
-        vec3 a = abs(normal);
-        vSkin = a.y > 0.5 ? position.xz : (a.x > 0.5 ? position.zy : position.xy);
-        vRub = 0.0;
-    #else
-        vSkin = skin;
-        vRub = rub;
-    #endif
+    vSkin = skin;
+    vRub = rub;
     vec4 w = modelMatrix * vec4(position, 1.0);
     vWorld = w.xyz;
     vWorldN = mat3(modelMatrix) * normal;
@@ -258,7 +250,8 @@ ${AIR}
 uniform vec3 uKey;
 uniform vec3 uShade;
 uniform sampler2D uGrain;
-uniform sampler2D uArt;      // red gold leaf, green pressed blind, blue grime < 0.5 < rubbed
+uniform sampler2D uArt;      // red gold leaf, green pressed blind
+uniform sampler2D uDye;
 uniform vec2 uArtSize;
 uniform float uTexel;
 varying vec2 vUv;
@@ -322,52 +315,34 @@ void main() {
 
     vec4 broad = texture2D(uNoise, vSkin * 0.055 + 0.13);
     vec4 patchy = texture2D(uNoise, vSkin * 0.21);
-    vec3 albedo;
-    vec3 f0;
-    float rough;
-    float cavity = 1.0;
-    vec2 slope;
+    vec2 art = texture2D(uArt, vUv).rg;
+    float tool = max(art.r, art.g);
+    float worn = clamp(vRub * 0.35 * (0.35 + 0.9 * smoothstep(0.35, 0.7, patchy.b)), 0.0, 1.0);
 
-    #ifdef BRASS
-        float e = 0.03;
-        float d0 = texture2D(uNoise, vSkin * 0.5).b;
-        slope = vec2(texture2D(uNoise, (vSkin + vec2(e, 0.0)) * 0.5).b - d0, texture2D(uNoise, (vSkin + vec2(0.0, e)) * 0.5).b - d0) / e * 0.012;
-        float tarnish = smoothstep(0.36, 0.7, patchy.r * 0.75 + d0 * 0.25);
-        albedo = mix(vec3(0.0), vec3(0.09, 0.055, 0.02), tarnish);
-        f0 = mix(vec3(0.6, 0.38, 0.15), vec3(0.2, 0.125, 0.055), tarnish);
-        rough = 0.42 + tarnish * 0.2 + patchy.g * 0.08;
-    #else
-        vec3 art = texture2D(uArt, vUv).rgb;
-        float tool = max(art.r, art.g);
-        float worn = clamp(max((art.b - 0.5) * 2.0, 0.0) + vRub * (0.35 + 0.9 * smoothstep(0.35, 0.7, patchy.b)), 0.0, 1.0);
-        float grime = clamp((0.5 - art.b) * 2.0, 0.0, 1.0);
+    float h = grainHeight(vSkin);
+    float e = 0.012;
+    vec2 slope = vec2(grainHeight(vSkin + vec2(e, 0.0)) - h, grainHeight(vSkin + vec2(0.0, e)) - h) / e;
+    slope *= 0.0085 * (1.0 - 0.72 * tool) * (1.0 - 0.45 * worn) * (0.7 + 0.6 * broad.b);
+    float cavity = mix(1.0, smoothstep(0.1, 0.85, h), 0.6 * (1.0 - tool * 0.6));
 
-        float h = grainHeight(vSkin);
-        float e = 0.012;
-        slope = vec2(grainHeight(vSkin + vec2(e, 0.0)) - h, grainHeight(vSkin + vec2(0.0, e)) - h) / e;
-        slope *= 0.017 * (1.0 - 0.72 * tool) * (1.0 - 0.45 * worn) * (0.7 + 0.6 * broad.b);
-        cavity = mix(1.0, smoothstep(0.1, 0.85, h), 0.6 * (1.0 - tool * 0.6));
+    // the tools leave a rounded groove
+    vec2 t = max(vec2(1.6 / uTexel), fwidth(vUv) * 0.75);
+    vec2 press = vec2(pressed(vUv + vec2(t.x, 0.0)) - pressed(vUv - vec2(t.x, 0.0)), pressed(vUv + vec2(0.0, t.y)) - pressed(vUv - vec2(0.0, t.y)));
+    slope -= press / (2.0 * t * uArtSize) * 0.016;
 
-        // the tools leave a rounded groove
-        vec2 t = max(vec2(1.6 / uTexel), fwidth(vUv) * 0.75);
-        vec2 press = vec2(pressed(vUv + vec2(t.x, 0.0)) - pressed(vUv - vec2(t.x, 0.0)), pressed(vUv + vec2(0.0, t.y)) - pressed(vUv - vec2(0.0, t.y)));
-        slope -= press / (2.0 * t * uArtSize) * 0.016;
+    // dye sinks unevenly, darkens in the valleys and wears back to tan
+    vec3 dye = lin(texture2D(uDye, vUv).rgb) * (0.85 + 0.3 * smoothstep(0.3, 0.72, broad.r * 0.65 + patchy.r * 0.35));
+    dye *= 0.62 + 0.45 * cavity;
+    dye = mix(dye, vec3(0.27, 0.1, 0.045) * (0.45 + 0.65 * cavity), worn * 0.6);
+    dye *= 1.0 - 0.45 * art.g;
+    float rough = 0.36 + 0.16 * broad.a - 0.1 * worn - 0.08 * art.g;
 
-        // dye sinks unevenly, darkens in the valleys and wears back to tan
-        vec3 dye = mix(vec3(0.05, 0.0075, 0.0065), vec3(0.135, 0.019, 0.013), smoothstep(0.3, 0.72, broad.r * 0.65 + patchy.r * 0.35));
-        dye *= 0.45 + 0.65 * cavity;
-        dye = mix(dye, vec3(0.27, 0.1, 0.045) * (0.45 + 0.65 * cavity), worn * 0.6);
-        dye *= 1.0 - 0.6 * grime;
-        dye *= 1.0 - 0.45 * art.g;
-        rough = 0.42 + 0.16 * broad.a + 0.12 * grime - 0.1 * worn - 0.08 * art.g;
-
-        // leaf holds on the pebbles and breaks up in the valleys and where hands have been
-        float hold = smoothstep(0.1, 0.42, h + 0.3 - worn * 0.5 - smoothstep(0.52, 0.8, patchy.a) * 0.45);
-        float gold = art.r * mix(0.25, 1.0, hold);
-        albedo = mix(dye, vec3(0.13, 0.075, 0.02), gold);
-        f0 = mix(vec3(0.04), vec3(0.74, 0.48, 0.17), gold);
-        rough = mix(rough, 0.36 + 0.12 * patchy.g, gold);
-    #endif
+    // leaf holds on the pebbles and breaks up in the valleys and where hands have been
+    float hold = smoothstep(0.1, 0.42, h + 0.3 - worn * 0.5 - smoothstep(0.52, 0.8, patchy.a) * 0.12);
+    float gold = art.r * mix(0.25, 1.0, hold);
+    vec3 albedo = mix(dye, vec3(0.13, 0.075, 0.02), gold);
+    vec3 f0 = mix(vec3(0.04), vec3(0.74, 0.48, 0.17), gold);
+    rough = mix(rough, 0.36 + 0.12 * patchy.g, gold);
 
     vec3 bent = normalize(n - (gradU * slope.x + gradV * slope.y));
 

@@ -1,8 +1,10 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh } from "three"
 import { KIND, Paper } from "./kit"
 import { paperMaterial } from "./materials"
-import { boardGeometry, claspGeometry, cornerGeometry, createLeather, createSpine, SPINE_BANDS } from "./leather"
-import { coverTexture, HALF_D, HALF_W, spineTexture } from "./textures"
+import { PIGMENT } from "./palette"
+import { paintCover } from "./cover"
+import { boardGeometry, createLeather, createSpine } from "./leather"
+import { HALF_D, HALF_W } from "./textures"
 
 const THICK = 1.5
 const GAP = 0.08
@@ -55,7 +57,7 @@ const half = (side) => {
         p.box(mid - (side * step) / 2, -THICK + (i * THICK) / 9, 0, w - step, THICK / 9 - 0.006, HALF_D * 2 - step * 2, i % 3 ? "#e6d5ae" : "#d4bf90", KIND.metal)
     }
     // the lining behind the gutter
-    p.box(side * 0.03, -THICK - 0.2, 0, 0.06, THICK + 0.2, HALF_D * 2 + 0.3, "#4a1a14", KIND.metal)
+    p.box(side * 0.03, -THICK - 0.2, 0, 0.06, THICK + 0.2, HALF_D * 2 + 0.3, PIGMENT.bottleGreen, KIND.metal)
     return p
 }
 
@@ -75,19 +77,14 @@ export const createBook = (air, small = false) => {
     left.add(new Mesh(half(-1).build(), plain))
     root.add(right, left)
 
-    // the binding: two leather boards, the spine between them, brass on the front
+    // the binding: two leather boards and the spine between them
     const leather = createLeather(air, small)
-    const coverMap = coverTexture(small)
-    const spineMap = spineTexture(SPINE_BANDS, BOARD_D - 0.1)
-    const brass = leather.brass()
-    right.add(new Mesh(boardGeometry(1, BOARD_W, BOARD_D, OUTER, BOARD), leather.hide()))
-    left.add(new Mesh(boardGeometry(-1, BOARD_W, BOARD_D, OUTER, BOARD), leather.hide(coverMap, BOARD_W, BOARD_D)))
-    left.add(new Mesh(cornerGeometry(-1, BOARD_W, BOARD_D, OUTER), brass))
-    // clasps reach round the fore-edge while the book is shut
-    const claspMesh = new Mesh(claspGeometry(-1, BOARD_W, OUTER), brass)
-    left.add(claspMesh)
+    const cover = paintCover(small)
+    const undecorated = leather.hide()
+    right.add(new Mesh(boardGeometry(1, BOARD_W, BOARD_D, OUTER, BOARD), undecorated))
+    left.add(new Mesh(boardGeometry(-1, BOARD_W, BOARD_D, OUTER, BOARD), leather.hide(cover, BOARD_W, BOARD_D)))
     const spine = createSpine(-OUTER, BOARD_D - 0.1)
-    const spineMesh = new Mesh(spine.geometry, leather.hide(spineMap, -OUTER * 2.4, BOARD_D - 0.1))
+    const spineMesh = new Mesh(spine.geometry, undecorated)
     spineMesh.frustumCulled = false
     root.add(spineMesh)
 
@@ -150,7 +147,6 @@ export const createBook = (air, small = false) => {
         open(t) {
             left.rotation.z = -Math.PI * (1 - t)
             pageL.visible = t > 0.001
-            claspMesh.visible = t < 0.02
             spineMesh.visible = t < 0.999
             if (spineMesh.visible) spine.bend(t)
         },
@@ -186,8 +182,8 @@ export const createBook = (air, small = false) => {
             })
         },
         dispose() {
-            coverMap.dispose()
-            spineMap.dispose()
+            cover.tooling.dispose()
+            cover.dye.dispose()
             leather.dispose()
             materials.forEach((m) => m.dispose())
             root.traverse((o) => o.geometry?.dispose())

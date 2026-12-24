@@ -10,6 +10,9 @@ import "@fontsource/cormorant-garamond/600.css"
 import "@fontsource/eb-garamond/400.css"
 import "@fontsource/eb-garamond/400-italic.css"
 import "@fontsource/unifrakturcook/700.css"
+import "@fontsource/libre-caslon-text/400.css"
+import "@fontsource/libre-caslon-text/400-italic.css"
+import "@fontsource/libre-caslon-text/700.css"
 
 import "./index.css"
 
