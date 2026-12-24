@@ -265,6 +265,49 @@ const palace = (ctx, x, y, scale) => {
     ctx.restore()
 }
 
+// The same front for phones, where the full drawing would close up into a blur: only
+// what the eye keeps of it, in heavier line.
+const palaceInBrief = (ctx, x, y, scale) => {
+    ctx.save()
+    ctx.translate(x, y - 1230 * scale)
+    ctx.scale(scale, scale)
+    ctx.lineCap = ctx.lineJoin = "round"
+    const draw = (lw, ...points) => {
+        ctx.lineWidth = lw
+        ctx.beginPath()
+        points.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)))
+        ctx.stroke()
+    }
+    // roof and attic, stopping at the pediment
+    for (const s of [-1, 1]) draw(15, [s * 712, 372], [s * 722, 520])
+    draw(17, [-300, 372], [-716, 372], [-520, 226], [520, 226], [716, 372], [300, 372])
+    for (const cx of [-420, 420]) {
+        draw(13, [cx, 226], [cx, 60])
+        ctx.fillRect(cx, 60, 104, 66)
+    }
+    for (const cx of [-390, -195, 0, 195, 390]) draw(10, [cx, 236], [cx * 1.12, cx ? 330 : 280])
+    draw(20, [-500, 520], [0, 330], [500, 520])
+    ctx.beginPath()
+    ctx.ellipse(0, 452, 34, 40, 0, 0, 7)
+    ctx.fill()
+    // walls and floors
+    draw(20, [-750, 520], [750, 520])
+    for (const s of [-1, 1]) draw(17, [s * 716, 520], [s * 716, 1222])
+    draw(11, [-716, 700], [716, 700])
+    draw(11, [-716, 960], [716, 960])
+    for (const cx of [-590, -400, -200, 0, 200, 400, 590]) {
+        ctx.fillRect(cx - 32, 572, 64, 80)
+        ctx.fillRect(cx - 34, 752, 68, 150)
+        if (Math.abs(cx) > 300) ctx.fillRect(cx - 34, 1030, 68, 126)
+    }
+    // portico
+    draw(24, [-272, 1000], [272, 1000])
+    for (const cx of [-236, -98, 98, 236]) draw(26, [cx, 1022], [cx, 1216])
+    ctx.fillRect(-46, 1070, 92, 150)
+    draw(22, [-810, 1230], [810, 1230])
+    ctx.restore()
+}
+
 export const paintCover = (small) => {
     const scale = small ? 1 : 2
     const dye = sheet(scale, PIGMENT.bottleGreen)
@@ -272,7 +315,8 @@ export const paintCover = (small) => {
     const blind = sheet(scale, "#000", "#b3b3b3")
 
     shopfront(gold, dye)
-    palace(gold, 522, 1246, 0.198)
+    if (small) palaceInBrief(gold, 522, 1244, 0.2)
+    else palace(gold, 522, 1246, 0.198)
     box(gold, 58, 58, W - 104, H - 116, 2.4)
     box(blind, 44, 44, W - 76, H - 88, 5)
 
