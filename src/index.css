@@ -16,6 +16,8 @@
   --color-brass-700:#76581F; --color-brass-400:#C9A555; --color-brass-200:#EBD69F;
   /* Fog */
   --color-fog-200:#C3CAC8; --color-fog-400:#8D9AA0; --color-fog-600:#52636F; --color-fog-800:#2B3945;
+  /* Walnut, the shop */
+  --color-walnut-900:#17100C; --color-walnut-600:#3F2418;
   --color-status-positive:#3F5A34;
 
   --font-display:"Cormorant Garamond",Georgia,"Times New Roman",serif;
@@ -170,7 +172,7 @@ html[data-edition="book"]{overflow:hidden;height:100%;background:var(--color-fog
   & .stage:active{cursor:grabbing;}
   & .stage:focus-visible{outline:3px solid var(--color-brass-200);outline-offset:-6px;}
   & .stage__canvas{display:block;width:100%;height:100%;}
-  & .binding{display:grid;place-items:center;position:fixed;inset:0;z-index:60;overflow:hidden;background:linear-gradient(var(--color-fog-800),var(--color-fog-600) 60%,var(--color-fog-400));transition:opacity 1.4s,visibility 1.4s;}
+  & .binding{display:grid;place-items:center;position:fixed;inset:0;z-index:60;overflow:hidden;background:radial-gradient(70% 55% at 50% 42%,var(--color-walnut-600),var(--color-walnut-900));transition:opacity 1.4s,visibility 1.4s;}
   & .binding[data-ready="true"]{opacity:0;visibility:hidden;}
 
   & .leaf{position:fixed;z-index:20;top:5.6rem;bottom:1.25rem;right:1.25rem;width:min(27.5rem,38vw);max-width:none;margin:0;padding:0;pointer-events:none;}
@@ -192,9 +194,6 @@ html[data-edition="book"]{overflow:hidden;height:100%;background:var(--color-fog
 @keyframes leaf-in{from{transform:translateX(3rem) rotate(1.5deg);opacity:0;}}
 
 /* loading: fog, a gilt emblem, moving water */
-.binding__fog{position:absolute;inset:-20% -60%;background:radial-gradient(40% 30% at 30% 60%,rgb(195 202 200 / .5),transparent),radial-gradient(35% 26% at 68% 42%,rgb(195 202 200 / .4),transparent);animation:drift 26s linear infinite alternate;}
-.binding__fog--near{animation-duration:17s;animation-direction:alternate-reverse;opacity:.7;}
-@keyframes drift{from{transform:translateX(-14%);}to{transform:translateX(14%);}}
 .binding__line{width:11rem;height:2px;margin:1.6rem 0 1rem;background:linear-gradient(90deg,transparent,var(--color-brass-200),transparent);background-size:50% 100%;background-repeat:no-repeat;animation:thread 1.8s ease-in-out infinite alternate;}
 @keyframes thread{from{background-position:-20% 0;}to{background-position:120% 0;}}
 
