@@ -1,16 +1,14 @@
 # portfolio-showcase
 
-Personal portfolio site for **Nikola Čučuković**, a Front-End Developer. A single-page React app with an antique-broadsheet design system. Frontend only — no backend, no router.
+Personal portfolio site for **Nikola Čučuković**, a Front-End Developer: an old pop-up storybook lying in a foggy autumn wood. Its five spreads unfold into places that can be explored in 3D. Frontend only - no backend, no router.
 
 ## Stack
 
-- **[React 19](https://react.dev/)** — function components and hooks
-- **[Vite 8](https://vite.dev/)** — dev server and build tooling
-- **[Tailwind CSS 4](https://tailwindcss.com/)** — configured in CSS via the `@theme` block in `src/index.css` (no `tailwind.config.js`)
-- **[Redux Toolkit 2](https://redux-toolkit.js.org/)** + **React-Redux 9** — global UI state
-- **[Framer Motion 12](https://www.framer.com/motion/)** — content and scroll animations
-- **[Swiper 14](https://swiperjs.com/)** — carousels
-- **[Fontsource](https://fontsource.org/)** — self-hosted fonts (Cormorant Garamond, EB Garamond, Courier Prime, UnifrakturCook)
+- **[React 19](https://react.dev/)** - all text, links and the contact form
+- **[Three.js](https://threejs.org/)** - the 3D book, loaded on demand in its own chunk
+- **[Vite 8](https://vite.dev/)** - dev server, build and prerendering
+- **[Tailwind CSS 4](https://tailwindcss.com/)** - configured in CSS via the `@theme` block in `src/index.css` (no `tailwind.config.js`)
+- **[Fontsource](https://fontsource.org/)** - self-hosted fonts (Cormorant Garamond, EB Garamond, UnifrakturCook)
 
 ## Getting Started
 
@@ -32,28 +30,48 @@ Open [http://localhost:5173](http://localhost:5173) (Vite's default port — che
 | `npm run preview` | Preview the production build locally |
 | `npm run lint`    | Run ESLint                           |
 
+## Two editions
+
+The same prerendered HTML is shown in one of two ways:
+
+- **Book** - the 3D world with the text on a loose leaf beside it. Used where WebGL 2 is hardware backed and reduced motion is not requested.
+- **Plain** - an illustrated page. Used otherwise, without JavaScript, and by choice from the masthead.
+
+An inline script in `index.html` picks the edition before first paint by setting `data-edition` on `<html>`.
+
+| Address                  | Place                                         |
+| ------------------------ | --------------------------------------------- |
+| no hash                  | The closed book                               |
+| `#top`                   | The parliament on the river (about)           |
+| `#works`, `#works/<slug>` | The village, one house per project           |
+| `#skills`, `#skills/<slug>` | The guildhall, one room per discipline     |
+| `#open-source`, `#open-source/<slug>`, `#ledger` | The harbour: ships, and a window for every day of the GitHub year |
+| `#contact`               | The post house at night                       |
+
 ## Structure
 
 ```
-index.html            Vite entry, mounts #root
-vite.config.js         Vite + React + Tailwind plugins
-
+index.html            Metadata, structured data, edition choice
 src/
-  main.jsx             App bootstrap: createRoot, ReduxProvider, font + CSS imports
-  App.jsx              Single-page composition of all sections
-  index.css            Tailwind import, @theme design tokens, base styles
-  components/          Section and shared UI components
-  data/projects.js     Project data
-  redux/               store, provider, ui-slice
-
-public/
-  img/                 Icons, project screenshots, skill imagery
-  favicon.*, site.webmanifest
+  main.jsx            Hydration and the prerender entry
+  App.jsx             Composition of masthead, stage and leaves
+  edition.js          Edition and hash route state
+  use-ledger.js       GitHub contributions
+  index.css           Tailwind import, design tokens, component styles
+  data/projects.js    Projects, skills, repositories and figures
+  data/places.js      The map: which place, house, room or ship shows what
+  components/         HTML sections; stage.jsx hosts the 3D world
+  world/              The 3D world, plain three.js, no React
+    world.js          Lifecycle, navigation, picking, render loop
+    book.js           Cover, page blocks and page turning
+    stage.js          Pop-up folding and moving parts
+    kit.js            Paper geometry helpers
+    shaders.js        Engraved paper, water and fog
+    places/           One file per spread
+public/img/plates/    Stills of the five places for the plain edition
 ```
 
-## Design System
-
-An "antique broadsheet" theme built on Tailwind v4 tokens defined in `src/index.css` (`@theme`): paper and ink neutrals, oxblood / brass / verdigris accents, a serif/blackletter/mono type scale, and gilt-frame shadows. Note the documented Tailwind v4 Preflight caveats in that file before adding base CSS.
+If a scene changes noticeably, capture its still in `public/img/plates/` again (1600 x 900).
 
 ## Deployment
 
