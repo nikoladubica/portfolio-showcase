@@ -57,7 +57,7 @@ export const projects = [
         name: 'ZR Bus',
         status: 'Live',
         image: '/img/projects/zr-bus.webp',
-        url: 'https://zrbus.ddns.net',
+        url: 'https://zrbus.nikolacucukovic.com',
         description:
             'A city-wide "next bus" information site - a personal project, built to give something back to my city.',
         tags: ['React', 'Zustand', 'Tailwind', 'MySQL', 'CI/CD'],
