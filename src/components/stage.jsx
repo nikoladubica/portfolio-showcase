@@ -199,6 +199,8 @@ const Stage = ({ route, folded, weeks, onReady, onFail }) => {
         world.current?.mark(id, el)
     }
 
+    const markBell = (el) => mark("counter-bell")(el)
+
     const discover = (curio) => {
         world.current?.act(curio.id)
         setNote({ place: route.place, text: curio.note })
@@ -270,6 +272,11 @@ const Stage = ({ route, folded, weeks, onReady, onFail }) => {
                     {(found.length > 0) && <p className="hint">{found.length} of {curiosities.length} curiosities found</p>}
                 </div>
             )}
+            {/* The canvas takes the clicks on the bell itself; this is the way in for keyboards. */}
+            <div ref={markBell} className="mark" data-on="false">
+                <button type="button" className="ringer" aria-label="Ring the counter bell" onClick={() => world.current?.ring()}></button>
+            </div>
+
             <p className="whisper" role="status" data-on={said}>{said ? note.text : ""}</p>
         </div>
     )
