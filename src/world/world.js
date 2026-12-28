@@ -4,7 +4,8 @@ import { LinearSRGBColorSpace, NoToneMapping, Raycaster, Scene, Vector2, Vector3
 import { createAir } from "./materials"
 import { WEATHER } from "./palette"
 import { createBook } from "./book"
-import { createSurroundings } from "./surroundings"
+import { BELL, STRIKES, createSurroundings } from "./surroundings"
+import { createChime } from "./chime"
 import { createCamera } from "./camera"
 import { clamp, smooth } from "./random"
 import { loadLettering, spreadTexture } from "./textures"
@@ -36,6 +37,7 @@ export const createWorld = async ({ canvas, ids, small = false, calm = false, on
     const around = createSurroundings(air, small)
     scene.add(around.root)
     const rig = createCamera()
+    const chime = createChime()
 
     // Spreads are cut out the first time they are needed, or in idle moments.
     const built = {}
@@ -188,11 +190,16 @@ export const createWorld = async ({ canvas, ids, small = false, calm = false, on
     const at = new Vector2()
     const hover = { id: null, listed: null, dirty: false, inside: false }
     const pick = () => {
-        const spread = built[state.place]
-        if (!spread || state.move || !hover.inside) return null
+        if (state.move || !hover.inside) return null
         ray.setFromCamera(at, rig.camera)
-        const hit = ray.intersectObjects(spread.stage.hot, false)[0]
+        // the bell stands beside the book, whichever page is open
+        const hot = built[state.place]?.stage.hot || []
+        const hit = ray.intersectObjects([...hot, ...around.bell.hot], false)[0]
         return hit ? hit.object.userData.id : null
+    }
+    const ring = () => {
+        around.bell.ring()
+        chime.ring(STRIKES)
     }
 
     // ---- HTML markers pinned to places in the scene --------------------------------------
@@ -203,7 +210,8 @@ export const createWorld = async ({ canvas, ids, small = false, calm = false, on
     const placeMarkers = () => {
         const spread = built[state.place]
         for (const [key, el] of markers) {
-            const point = spread && !state.move ? spread.stage.where(key, v) : null
+            let point = null
+            if (!state.move) point = key === BELL ? around.bell.where(v) : spread?.stage.where(key, v)
             let ok = false
             if (point) {
                 v.project(rig.camera)
@@ -237,6 +245,7 @@ export const createWorld = async ({ canvas, ids, small = false, calm = false, on
         air.uTime.value = state.time
         advance(dt)
         rig.update(dt, calm)
+        around.bell.update(dt, calm)
         air.uFogStart.value = rig.distance() - 4.5
         for (const [name, spread] of Object.entries(built)) {
             if (!spread.stage.root.visible) continue
@@ -344,9 +353,11 @@ export const createWorld = async ({ canvas, ids, small = false, calm = false, on
         },
         press() {
             const id = pick()
-            if (id) onPick(id)
+            if (id === BELL) ring()
+            else if (id) onPick(id)
             return id
         },
+        ring,
         point(id) {
             hover.listed = id
         },
@@ -376,6 +387,7 @@ export const createWorld = async ({ canvas, ids, small = false, calm = false, on
                 o.material?.dispose?.()
             })
             book.dispose()
+            chime.dispose()
             renderer.dispose()
         },
     }

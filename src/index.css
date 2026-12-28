@@ -344,6 +344,8 @@ html[data-edition="book"]{overflow:hidden;height:100%;background:var(--color-wal
 .curio[data-found="true"]::before{animation:none;opacity:0;}
 .curio[data-found="true"]:is(:hover,:focus-visible)::before{opacity:1;}
 .curio:focus-visible{outline-color:var(--color-cream);}
+.ringer{position:absolute;left:-40px;top:-40px;width:80px;height:80px;border:0;border-radius:50%;background:none;pointer-events:none;}
+.ringer:focus-visible{outline-color:var(--color-cream);}
 @keyframes glint{0%,55%,100%{opacity:.15;transform:scale(.6) rotate(0);}75%{opacity:1;transform:scale(1.35) rotate(45deg);}}
 .margin-notes{position:absolute;left:1.25rem;bottom:1.1rem;pointer-events:none;}
 .hint{width:fit-content;margin-top:.3rem;padding:.2rem .75rem;background:rgb(15 46 37 / .8);border-radius:8px;color:var(--color-cream);font-size:var(--text-sm);}

@@ -11,6 +11,10 @@ const GROUND = -1.75
 const BACK = -12.5
 const WALL = -18
 
+export const BELL = "counter-bell"
+// seconds after the press at which the bell is struck: ding, ding
+export const STRIKES = [0.05, 0.29]
+
 // Seen beyond an open page: hills and great bare trunks, mostly shapes in fog.
 const autumnWood = (small) => {
     const random = seeded(21)
@@ -113,8 +117,8 @@ const colored = (g, kind, color) => {
     return g
 }
 
-// The counter bell, turned in one piece.
-const bell = () => {
+// The counter bell: a wooden foot, and a brass dome and button that move when it is rung.
+const createBell = (material) => {
     const dome = Array.from({ length: 13 }, (_, i) => {
         const a = (i / 12) * (Math.PI / 2)
         return [Math.cos(a) * 1.02, 0.42 + Math.sin(a) * 0.86]
@@ -124,8 +128,45 @@ const bell = () => {
         [KIND.metal, PIGMENT.brass, [[0.96, 0.36], [1.07, 0.35], [1.1, 0.38], [1.07, 0.42], ...dome]],
         [KIND.metal, PIGMENT.brass, [[0.07, 1.2], [0.07, 1.4], [0.16, 1.42], [0.2, 1.5], [0.17, 1.58], [0, 1.62]]],
     ]
-    return parts.map(([kind, color, outline]) =>
-        colored(new LatheGeometry(outline.map(([r, y]) => new Vector2(r, y)), 48), kind, color).translate(14.6, GROUND, -1.6))
+    const [foot, cup, button] = parts.map(([kind, color, outline]) => {
+        const mesh = new Mesh(colored(new LatheGeometry(outline.map(([r, y]) => new Vector2(r, y)), 48), kind, color), material)
+        mesh.userData.id = BELL
+        return mesh
+    })
+    const swing = new Group()
+    swing.add(cup, button)
+    const root = new Group()
+    root.position.set(14.6, GROUND, -1.6)
+    root.add(foot, swing)
+
+    let since = Infinity
+    return {
+        root,
+        hot: [foot, cup, button],
+        where: (out) => out.copy(root.position).setY(GROUND + 0.8),
+        ring() {
+            since = 0
+        },
+        // The button goes down for each strike; the dome shivers and slowly comes to rest.
+        update(dt, calm) {
+            // by then it moves less than anyone can see
+            if (since > 3) return
+            since += dt
+            let press = 0
+            let x = 0
+            let z = 0
+            for (const strike of STRIKES) {
+                const t = since - strike
+                press = Math.max(press, t < 0 ? 1 + t / 0.05 : Math.exp(-t * 16))
+                if (t < 0 || calm) continue
+                const force = 0.06 * Math.exp(-t * 3)
+                z += force * Math.sin(t * 36)
+                x += force * 0.4 * Math.sin(t * 29)
+            }
+            button.position.y = -0.1 * press
+            swing.rotation.set(x, 0, z)
+        },
+    }
 }
 
 export const createSurroundings = (air, small) => {
@@ -142,7 +183,8 @@ export const createSurroundings = (air, small) => {
     const solid = (uniforms, defines = {}) => new ShaderMaterial({ uniforms, defines, vertexShader: counterVertex, fragmentShader: counterFragment })
     const top = new Mesh(new PlaneGeometry(150, 72).rotateX(-Math.PI / 2).translate(0, GROUND, BACK + 36), solid(air, { TOP: 1 }))
     const fixed = solid(air)
-    root.add(top, ...[yardstick(), ...bell()].map((g) => new Mesh(g, fixed)))
+    const bell = createBell(fixed)
+    root.add(top, new Mesh(yardstick(), fixed), bell.root)
 
     const shopAir = { ...air, uDensity: { value: 0 } }
     const { wall, knobs } = fittings()
@@ -165,6 +207,7 @@ export const createSurroundings = (air, small) => {
 
     return {
         root,
+        bell,
         // 1 in the shop, 0 in the world of the pages. Whatever is leaving dissolves into the air.
         mood(inShop) {
             shopAir.uDensity.value = air.uDensity.value + (1 - inShop) * 2
